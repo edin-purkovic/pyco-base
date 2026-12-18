@@ -1,0 +1,63 @@
+# tests/ui/assets/game.pdoc - the sprites the game family's golden pages draw, out of the
+# vendored Kenney adventure sheet. A subset is a subset of the *names*: a sheet is a name to a
+# region, so the pages need no image of their own and nothing is packed or copied.
+sheet game
+- image: "../../../thirdparty/kenney/ui-pack-adventure/Spritesheet/spritesheet-default.png"
+- size: 592, 600
+- pixel_scale: 1
+
+sprite button_brown
+- region: 144, 576, 48, 24
+- slices: 5, 5, 5, 5
+
+sprite panel_brown
+- region: 384, 64, 64, 64
+- slices: 8, 8, 8, 8
+
+sprite panel_grey_bolts
+- region: 448, 0, 64, 64
+- slices: 12, 12, 12, 12
+
+sprite progress_blue
+- region: 560, 160, 16, 32
+- slices: 4, 7, 4, 7
+
+sprite progress_blue_border
+- region: 560, 192, 16, 32
+- slices: 4, 7, 4, 7
+
+sprite scrollbar_brown
+- region: 560, 472, 16, 64
+- slices: 0, 6, 0, 6
+
+sprite checkbox_brown_checked
+- region: 338, 576, 24, 24
+
+sprite checkbox_brown_empty
+- region: 362, 576, 24, 24
+
+sprite minimap_icon_star_yellow
+- region: 16, 560, 16, 16
+
+sprite banner_hanging
+- region: 0, 0, 256, 64
+- slices: 24, 20, 24, 20
+
+sprite minimap_arrow_b
+- region: 48, 560, 16, 16
+
+sprite panel_brown_dark
+- region: 384, 0, 64, 64
+- slices: 6, 6, 6, 6
+
+sprite panel_grey_bolts_dark
+- region: 384, 256, 64, 64
+- slices: 14, 14, 14, 14
+
+sprite button_grey
+- region: 240, 576, 48, 24
+- slices: 5, 5, 5, 4
+
+sprite progress_red
+- region: 566, 552, 16, 32
+- slices: 4, 7, 4, 7

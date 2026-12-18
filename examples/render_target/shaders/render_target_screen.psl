@@ -1,0 +1,39 @@
+// Screen pass: a full-screen triangle (no vertex buffer, vertex_id only) that samples
+// the offscreen texture with a wobble - the simplest post-processing effect.
+uniform post
+{
+    float time;
+    float strength;
+    float2 pad;
+} @uniform(0);
+
+texture2d_t scene_texture @texture(0);
+sampler_t scene_sampler @sampler(0);
+
+struct vertex_input_t
+{
+    uint vertex_id @vertex_id;
+};
+
+struct vertex_output_t
+{
+    float4 position @position;
+    float2 uv;
+};
+
+vertex_output_t vertex_main(vertex_input_t input)
+{
+    vertex_output_t output;
+    float2 corner = float2(float(int(input.vertex_id & 1u) * 4 - 1), float(int(input.vertex_id >> 1u) * 4 - 1));
+    output.position = float4(corner, 0.0, 1.0);
+    output.uv = float2(corner.x * 0.5 + 0.5, 0.5 - corner.y * 0.5); // texture origin is top-left
+    return output;
+}
+
+float4 fragment_main(vertex_output_t input) @target(0)
+{
+    float2 uv = input.uv + float2(sin(input.uv.y * 20.0 + time * 3.0), cos(input.uv.x * 20.0 + time * 2.0)) * 0.01 * strength;
+    float4 color = sample(scene_texture, scene_sampler, uv);
+    float vignette = 1.0 - 0.6 * length(input.uv - float2(0.5, 0.5));
+    return float4(color.rgb * vignette, 1.0);
+}

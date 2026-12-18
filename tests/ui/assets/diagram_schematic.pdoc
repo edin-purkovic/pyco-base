@@ -1,0 +1,36 @@
+# tests/ui/assets/diagram_schematic.pdoc - an electronics schematic's look - paper
+# dotted on the grid, parts drawn as their symbols in one ink, their labels beside them, pins that draw
+# nothing until a connection would take them, thin green wires with a dot where one net parts. Named
+# styles and nothing else: the diagram_schematic_page loads it.
+
+style "diagram.ground"
+- fill: "#f5f2eaff"
+- border: "#a9a395ff"
+
+style "diagram.ground.minor"
+- border: "#cfc9bbff"
+
+style "diagram.symbol"
+- text: "#8a1d1dff"
+
+style "diagram.symbol hovered"
+- border: "#8a1d1d66"
+- border_width: 1
+
+style "diagram.label"
+- text: "#1f5f8bff"
+
+style "diagram.pin"                      # at rest a pin is its symbol's drawing: a width, and no paint
+- border_width: 2
+
+style "diagram.pin hovered"
+- border: "#1e7a3cff"
+- border_width: 2
+
+style "diagram.wire"
+- border: "#1e7a3cff"
+- border_width: 1.5
+
+style "diagram.selection"
+- border: "#c27c0eff"
+- border_width: 2

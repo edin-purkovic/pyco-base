@@ -1,0 +1,804 @@
+// ui.psl - the ui core's gpu renderer. One draw per texture change: the
+// vertex stage expands one record per instance (@record_index) into a quad covering the
+// primitive plus its shadow and feather margin, the fragment stage evaluates the
+// rounded-rectangle signed distance for fill, border and shadow (the analytic Gaussian
+// approximation for the blur), samples the atlas for glyphs and masks and the bound image
+// for images, evaluates gradients, feathers stroke quads, and applies the clip chain from
+// the clip and transform tables. Output is premultiplied; the pipeline blends (one,
+// one_minus_source_alpha). Colors are sRGB-encoded 8-bit values written as they are, or
+// decoded to linear when `settings.x` says the target is linear.
+//
+// record_t, clip_t and transform_t are the C++ records of pyco_base/src/internal.h
+// (_primitive_t, _clip_t, _transform_t); render_gpu.cpp static_asserts the twins agree.
+// The clip loop walks MAXIMUM_CLIP_CHAIN = 8 entries, the same number as that header's.
+//
+// `settings.y` says the draw is pixel-exact - one sample, the default projection, the
+// viewport the whole target, so one unit is one pixel and a fragment is shaded at its pixel's
+// centre - and only then do the bits upload's weighing set in a record's header.y change what is
+// drawn: GPU_RECORD_TIGHT, its quad is its rectangle; GPU_RECORD_CONTAINED, every clip of its
+// chain is 1 wherever it shows, so the chain is not walked. Any other draw is drawn as it always was.
+
+struct record_t
+{
+    float4 rectangle; // x, y, width, height; a quad's bounding box
+    float4 radii;     // rect / image: corner radii tl tr br bl; quad: p0 p1
+    uint4 colors;     // fill, gradient end, border, shadow: unorm 8:8:8:8, r in the low byte
+    float4 gradient;  // start.xy end.xy
+    float4 shadow;    // blur, offset.x, offset.y, spread
+    float4 uv;        // image / glyph / mask: u0 v0 u1 v1; quad: p2 p3
+    uint4 header;     // kind | flags << 8 | band << 16 | layer << 20, clip, transform, texture
+    float4 extra;     // border width, feather, repeats x, repeats y
+};
+
+struct clip_t
+{
+    float4 rectangle;
+    float4 radii;
+    uint4 links; // x: transform, y: parent (0 ends the chain)
+};
+
+struct transform_t // x' = a x + c y + e, y' = b x + d y + f
+{
+    float4 forward_linear;  // a b c d
+    float4 forward_offset;  // e f 0 0
+    float4 inverse_linear;
+    float4 inverse_offset;
+};
+
+// The gradient table: a run is a header - kind, space, spread, stop count -
+// then its stops, each its position and midpoint (their float bits) and its color (unorm
+// 8:8:8:8, straight, the opacity applied). A gradient record's colors.y is its header's index.
+struct gradient_entry_t
+{
+    uint4 data;
+};
+
+uniform frame
+{
+    float4x4 projection; // pixels -> clip space
+    float4 settings;     // x: 1 when the target is linear and colors are decoded from sRGB before output; y: 1 when the draw is pixel-exact
+} @uniform(0);
+
+storage_buffer_t<record_t> records @storage_buffer(0);
+storage_buffer_t<clip_t> clips @storage_buffer(1);
+storage_buffer_t<transform_t> transforms @storage_buffer(2);
+storage_buffer_t<gradient_entry_t> gradients @storage_buffer(3);
+
+texture2d_t atlas @texture(0); // R8 coverage: glyphs and masks
+sampler_t atlas_sampler @sampler(0);
+texture2d_t image @texture(1); // the run's image, bilinear
+sampler_t image_sampler @sampler(1);
+texture2d_t image_nearest @texture(2); // the same image, nearest: pixel art at an integer scale
+sampler_t nearest_sampler @sampler(2);
+texture2d_t color_atlas @texture(3); // premultiplied RGBA: color glyphs
+sampler_t color_sampler @sampler(3);
+
+const float PI = 3.14159265;
+const uint KIND_RECT = 0u;
+const uint KIND_GLYPH = 1u;
+const uint KIND_IMAGE = 2u;
+const uint KIND_QUAD = 3u;
+const uint KIND_MASK = 4u;
+const uint KIND_COLOR_GLYPH = 5u;
+const uint GPU_RECORD_TIGHT = 1073741824u; // 1 << 30, ui/internal.h's twin: header.y's bit above the clip's index
+const uint GPU_RECORD_CONTAINED = 2147483648u; // 1 << 31, ui/internal.h's twin
+const uint CLIP_INDEX_MASK = 1073741823u;      // (1 << 30) - 1: header.y's clip index under the weighing's bits
+const uint FLAG_TILE = 1u;
+const uint FLAG_NEAREST = 2u;
+const uint FLAG_GRADIENT = 4u;
+const uint FLAG_ROTATION_SHIFT = 3u; // flags bits 3..4: an image's source turned clockwise in quarter turns
+const uint FLAG_EDGE_SHIFT = 4u; // flags bits 4..7: which of a quad's edges are feathered
+const uint GRADIENT_MAXIMUM_STOPS = 32u; // pyco_base_config.h's: the run walk is bounded by it
+const uint GRADIENT_RADIAL = 1u;         // gradient_kind_t
+const uint GRADIENT_ANGULAR = 2u;
+const uint SPACE_LINEAR = 1u; // color_space_t
+const uint SPACE_OKLAB = 2u;
+const uint SPREAD_REPEAT = 1u; // gradient_spread_t
+const uint SPREAD_REFLECT = 2u;
+
+struct vertex_input_t
+{
+    uint record @record_index;
+    uint vertex @vertex_id;
+};
+
+struct vertex_output_t
+{
+    float4 position @position;
+    float2 local;  // in the record's space
+    float2 window; // pixels
+    uint record;
+};
+
+// The signed area of a quad, twice over; its sign is the quad's winding. **Measured from its first
+// corner**, not from the origin: the shoelace over absolute coordinates adds four products the size
+// of the coordinates squared to get a number the size of the quad, and a thin piece a thousand
+// pixels from the origin - a stroke's miter at a gentle turn - has an area smaller than what those
+// products round away. Its winding then came out at random and every side was decided the wrong way
+// round: a convex piece vanished, and one concave by a rounding error - that miter, whose tip is less
+// than the coordinate can carry beyond its bevel - covered stray pixels beside the line, the specks
+// along the charts' violin outline. From the first corner the products are the
+// size of the quad itself, and a piece that thin is decided the right way round.
+float quad_area(float2 p0, float2 p1, float2 p2, float2 p3)
+{
+    float2 d1 = p1 - p0;
+    float2 d2 = p2 - p0;
+    float2 d3 = p3 - p0;
+    return (d1.x * d2.y - d2.x * d1.y) + (d2.x * d3.y - d3.x * d2.y);
+}
+
+// ---- a quad record's own cover -----------------------------------------------
+// Under a pixel-exact draw a quad record - a stroke's piece, a fan's triangle, a ribbon's piece -
+// is covered by its own shape, each side pushed out: a feathered side by half the feather and a
+// quarter of a pixel (its ramp ends at half a feather), a hard side by a quarter of a pixel (a
+// centre on it, or in hard_edge's tie band, is far inside that). A pixel is 1 over the record's
+// transform's smallest singular value, so a quarter of one is a quarter on screen in every
+// direction. Anything unusual keeps today's cover: a side of no length but a triangle's side 2, a
+// corner whose sides turn the quad's own way by less than QUAD_COVER_TURN (flat, concave or a
+// sliver), and a corner outside today's cover - the rule that makes it exact, since a fragment the
+// shaped cover makes is then one today's made. render_gpu.cpp's _quad_cover is the twin.
+
+const float QUAD_COVER_TURN = 0.05; // the sine of about three degrees
+
+float2 cover_normal(float2 from, float2 to, float orientation)
+{
+    float2 edge = to - from;
+    return float2(edge.y, -edge.x) * (orientation / length(edge));
+}
+
+float cover_turn(float2 before, float2 after, float orientation)
+{
+    return (before.x * after.y - before.y * after.x) * orientation;
+}
+
+// Where the side before (normal a, pushed by push_a) and the side after (b, push_b) meet once pushed.
+float2 cover_corner(float2 point, float2 a, float push_a, float2 b, float push_b)
+{
+    return point + (float2(b.y, -b.x) * push_a - float2(a.y, -a.x) * push_b) / (a.x * b.y - a.y * b.x);
+}
+
+// The quad's corner `which` (0..3, the vertex stage's unit order) in xy, and z 1; z 0 keeps today's cover.
+float3 quad_cover(record_t record, float4 linear, uint which)
+{
+    float2 p0 = record.radii.xy;
+    float2 p1 = record.radii.zw;
+    float2 p2 = record.uv.xy;
+    float2 p3 = record.uv.zw;
+    float sum = linear.x * linear.x + linear.y * linear.y + linear.z * linear.z + linear.w * linear.w;
+    float area_scale = linear.x * linear.w - linear.y * linear.z; // the determinant
+    float smallest = sqrt(max(0.5 * (sum - sqrt(max(sum * sum - 4.0 * area_scale * area_scale, 0.0))), 0.0));
+    bool triangle = p2.x == p3.x && p2.y == p3.y;
+    float shortest = min(min(length(p1 - p0), length(p2 - p1)), min(triangle ? 1.0 : length(p3 - p2), length(p0 - p3)));
+    if (!(smallest > 0.000001) || !(shortest >= 0.000001))
+    {
+        return float3(0.0, 0.0, 0.0);
+    }
+    float quarter = 0.25 / smallest;
+    float half_feather = 0.5 * max(record.extra.y, 0.001);
+    uint edges = ((record.header.x >> 8u) & 255u) >> FLAG_EDGE_SHIFT;
+    float push0 = (edges & 1u) != 0u ? half_feather + quarter : quarter;
+    float push1 = (edges & 2u) != 0u ? half_feather + quarter : quarter;
+    float push2 = (edges & 4u) != 0u ? half_feather + quarter : quarter;
+    float push3 = (edges & 8u) != 0u ? half_feather + quarter : quarter;
+    float orientation = quad_area(p0, p1, p2, p3) < 0.0 ? -1.0 : 1.0;
+    float2 n0 = cover_normal(p0, p1, orientation);
+    float2 n1 = cover_normal(p1, p2, orientation);
+    float2 n3 = cover_normal(p3, p0, orientation);
+    float2 n2 = triangle ? n3 : cover_normal(p2, p3, orientation);
+    float turn = min(min(cover_turn(n3, n0, orientation), cover_turn(n0, n1, orientation)), triangle ? cover_turn(n1, n3, orientation) : min(cover_turn(n1, n2, orientation), cover_turn(n2, n3, orientation)));
+    if (!(turn >= QUAD_COVER_TURN))
+    {
+        return float3(0.0, 0.0, 0.0);
+    }
+    float2 c0 = cover_corner(p0, n3, push3, n0, push0);
+    float2 c1 = cover_corner(p1, n0, push0, n1, push1);
+    float2 c2 = triangle ? cover_corner(p2, n1, push1, n3, push3) : cover_corner(p2, n1, push1, n2, push2);
+    float2 c3 = triangle ? c2 : cover_corner(p3, n2, push2, n3, push3);
+    float margin = record.extra.y + 1.0;
+    float2 low = record.rectangle.xy - float2(margin, margin);
+    float2 high = record.rectangle.xy + record.rectangle.zw + float2(margin, margin);
+    bool inside = c0.x >= low.x && c0.y >= low.y && c0.x <= high.x && c0.y <= high.y && c1.x >= low.x && c1.y >= low.y && c1.x <= high.x && c1.y <= high.y &&
+                  c2.x >= low.x && c2.y >= low.y && c2.x <= high.x && c2.y <= high.y && c3.x >= low.x && c3.y >= low.y && c3.x <= high.x && c3.y <= high.y;
+    if (!inside)
+    {
+        return float3(0.0, 0.0, 0.0);
+    }
+    float2 chosen = which == 0u ? c0 : (which == 1u ? c1 : (which == 2u ? c2 : c3));
+    return float3(chosen.x, chosen.y, 1.0);
+}
+
+// ---- vertex: the quad around the record ------------------------------------------------
+// The record's **cover**: outside it the record's color is zero. render_gpu.cpp's _gpu_cover is
+// this stage's twin, which upload counts with: the two are edited together.
+
+vertex_output_t vertex_main(vertex_input_t input)
+{
+    vertex_output_t output;
+    record_t record = records[input.record];
+    uint kind = record.header.x & 255u;
+    float margin = 1.0;
+    if (settings.y > 0.5 && (record.header.y & GPU_RECORD_TIGHT) != 0u)
+    {
+        margin = 0.0; // a tight record under a pixel-exact draw shows only at pixel centres inside its rectangle
+    }
+    else if (kind == KIND_RECT)
+    {
+        margin = max(record.shadow.w + record.shadow.x + max(abs(record.shadow.y), abs(record.shadow.z)), 0.0) + 1.0;
+    }
+    else if (kind == KIND_QUAD)
+    {
+        margin = record.extra.y + 1.0;
+    }
+    uint corner = input.vertex % 6u;
+    float2 unit = float2(0.0, 0.0);
+    if (corner == 1u || corner == 3u || corner == 4u)
+    {
+        unit.x = 1.0;
+    }
+    if (corner == 2u || corner == 4u || corner == 5u)
+    {
+        unit.y = 1.0;
+    }
+    float2 local = record.rectangle.xy - float2(margin, margin) + unit * (record.rectangle.zw + float2(2.0 * margin, 2.0 * margin));
+    transform_t transform = transforms[record.header.z];
+    if (settings.y > 0.5 && kind == KIND_QUAD)
+    {
+        // (0, 0) the first corner, (1, 0) the second, (1, 1) the third, (0, 1) the fourth: split along the second and fourth
+        uint which = unit.y > 0.5 ? (unit.x > 0.5 ? 2u : 3u) : (unit.x > 0.5 ? 1u : 0u);
+        float3 shaped = quad_cover(record, transform.forward_linear, which);
+        if (shaped.z > 0.5)
+        {
+            local = shaped.xy;
+        }
+    }
+    float2 window = float2(transform.forward_linear.x * local.x + transform.forward_linear.z * local.y + transform.forward_offset.x, transform.forward_linear.y * local.x + transform.forward_linear.w * local.y + transform.forward_offset.y);
+    output.position = projection * float4(window, 0.0, 1.0);
+    output.local = local;
+    output.window = window;
+    output.record = input.record;
+    return output;
+}
+
+// ---- fragment helpers ---------------------------------------------------------------------
+
+// The signed distance to a rounded rectangle's edge, negative inside, with the radius of
+// the corner the point is nearest to.
+float rounded_box(float2 p, float4 rectangle, float4 radii)
+{
+    float2 center = rectangle.xy + rectangle.zw * 0.5;
+    float2 half_size = rectangle.zw * 0.5;
+    float2 local = p - center;
+    float radius = radii.x;
+    if (local.x >= 0.0)
+    {
+        radius = local.y < 0.0 ? radii.y : radii.z;
+    }
+    else
+    {
+        radius = local.y < 0.0 ? radii.x : radii.w;
+    }
+    radius = min(radius, min(half_size.x, half_size.y));
+    float2 q = abs(local) - half_size + float2(radius, radius);
+    return length(max(q, float2(0.0, 0.0))) + min(max(q.x, q.y), 0.0) - radius;
+}
+
+// Evan Wallace's analytic rounded-box shadow: the box convolved with a Gaussian, integrated
+// exactly along x and sampled along y. The software renderer does the same.
+float erf_approximation(float x)
+{
+    float s = sign(x);
+    float a = abs(x);
+    float t = 1.0 + (0.278393 + (0.230389 + 0.078108 * (a * a)) * a) * a;
+    t = t * t;
+    return s - s / (t * t);
+}
+
+float gaussian(float x, float sigma)
+{
+    return exp(-(x * x) / (2.0 * sigma * sigma)) / (sqrt(2.0 * PI) * sigma);
+}
+
+float shadow_x(float x, float y, float sigma, float corner, float2 half_size)
+{
+    float delta = min(half_size.y - corner - abs(y), 0.0);
+    float curved = half_size.x - corner + sqrt(max(0.0, corner * corner - delta * delta));
+    float scale = sqrt(0.5) / sigma;
+    float low = 0.5 + 0.5 * erf_approximation((x - curved) * scale);
+    float high = 0.5 + 0.5 * erf_approximation((x + curved) * scale);
+    return high - low;
+}
+
+float box_shadow(float2 p, float4 rectangle, float sigma, float corner)
+{
+    float2 center = rectangle.xy + rectangle.zw * 0.5;
+    float2 half_size = rectangle.zw * 0.5;
+    float2 local = p - center;
+    float low = local.y - half_size.y;
+    float high = local.y + half_size.y;
+    float start = clamp(-3.0 * sigma, low, high);
+    float end = clamp(3.0 * sigma, low, high);
+    float step_size = (end - start) / 4.0;
+    float y = start + step_size * 0.5;
+    float value = 0.0;
+    for (int sample_index = 0; sample_index < 4; sample_index++)
+    {
+        value += shadow_x(local.x, local.y - y, sigma, corner, half_size) * gaussian(y, sigma) * step_size;
+        y += step_size;
+    }
+    return clamp(value, 0.0, 1.0);
+}
+
+// A straight color over a premultiplied result.
+float4 over(float4 destination, float4 color, float coverage)
+{
+    float alpha = color.w * coverage;
+    return float4(color.xyz * alpha + destination.xyz * (1.0 - alpha), alpha + destination.w * (1.0 - alpha));
+}
+
+// ---- gradients: core/strings.cpp's gradient_position and gradient_evaluate, step for step ----
+
+float channel_to_linear(float value)
+{
+    return value <= 0.04045 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4);
+}
+
+float channel_from_linear(float value)
+{
+    return value <= 0.0031308 ? value * 12.92 : 1.055 * pow(value, 1.0 / 2.4) - 0.055;
+}
+
+float4 color_to_linear(float4 color)
+{
+    return float4(channel_to_linear(color.x), channel_to_linear(color.y), channel_to_linear(color.z), color.w);
+}
+
+float4 color_from_linear(float4 color)
+{
+    return float4(channel_from_linear(color.x), channel_from_linear(color.y), channel_from_linear(color.z), color.w);
+}
+
+float cube_root(float value)
+{
+    return sign(value) * pow(abs(value), 1.0 / 3.0);
+}
+
+float4 color_to_oklab(float4 color)
+{
+    float4 light = color_to_linear(color);
+    float long_cone = cube_root(0.4122214708 * light.x + 0.5363325363 * light.y + 0.0514459929 * light.z);
+    float medium_cone = cube_root(0.2119034982 * light.x + 0.6806995451 * light.y + 0.1073969566 * light.z);
+    float short_cone = cube_root(0.0883024619 * light.x + 0.2817188376 * light.y + 0.6299787005 * light.z);
+    return float4(0.2104542553 * long_cone + 0.7936177850 * medium_cone - 0.0040720468 * short_cone,
+                  1.9779984951 * long_cone - 2.4285922050 * medium_cone + 0.4505937099 * short_cone,
+                  0.0259040371 * long_cone + 0.7827717662 * medium_cone - 0.8086757660 * short_cone, color.w);
+}
+
+float4 color_from_oklab(float4 color)
+{
+    float long_cone = color.x + 0.3963377774 * color.y + 0.2158037573 * color.z;
+    float medium_cone = color.x - 0.1055613458 * color.y - 0.0638541728 * color.z;
+    float short_cone = color.x - 0.0894841775 * color.y - 1.2914855480 * color.z;
+    long_cone = long_cone * long_cone * long_cone;
+    medium_cone = medium_cone * medium_cone * medium_cone;
+    short_cone = short_cone * short_cone * short_cone;
+    float4 light = float4(4.0767416621 * long_cone - 3.3077115913 * medium_cone + 0.2309699292 * short_cone,
+                           -1.2684380046 * long_cone + 2.6097574011 * medium_cone - 0.3413193965 * short_cone,
+                           -0.0041960863 * long_cone - 0.7034186147 * medium_cone + 1.7076147010 * short_cone, color.w);
+    return color_from_linear(light);
+}
+
+// The premultiplied blend in the space the two colors are in, as the straight colors
+// interpolated by the second's premultiplied weight: equal alphas are the plain lerp, and a
+// blended alpha of 0 is transparent black rather than 0 / 0 - which on this side would be a NaN
+// the blend puts on the screen.
+float4 blend_premultiplied(float4 first, float4 second, float amount)
+{
+    float alpha = lerp(first.w, second.w, amount);
+    float weight = amount;
+    if (first.w != second.w)
+    {
+        if (!(alpha > 0.0))
+        {
+            return float4(0.0, 0.0, 0.0, 0.0);
+        }
+        weight = second.w * amount / alpha;
+    }
+    else if (!(alpha > 0.0))
+    {
+        return float4(0.0, 0.0, 0.0, 0.0);
+    }
+    return float4(lerp(first.x, second.x, weight), lerp(first.y, second.y, weight), lerp(first.z, second.z, weight), alpha);
+}
+
+float4 color_interpolate_space(float4 first, float4 second, float amount, uint space)
+{
+    if (space == SPACE_LINEAR)
+    {
+        return color_from_linear(blend_premultiplied(color_to_linear(first), color_to_linear(second), amount));
+    }
+    if (space == SPACE_OKLAB)
+    {
+        return color_from_oklab(blend_premultiplied(color_to_oklab(first), color_to_oklab(second), amount));
+    }
+    return blend_premultiplied(first, second, amount);
+}
+
+float gradient_position(uint kind, float2 start, float2 end, float2 point)
+{
+    float2 axis = end - start;
+    float2 offset = point - start;
+    float length_squared = axis.x * axis.x + axis.y * axis.y;
+    if (!(length_squared > 0.0))
+    {
+        return 1.0;
+    }
+    if (kind == GRADIENT_RADIAL)
+    {
+        return sqrt((offset.x * offset.x + offset.y * offset.y) / length_squared);
+    }
+    if (kind == GRADIENT_ANGULAR)
+    {
+        float turn = atan2(axis.x * offset.y - axis.y * offset.x, axis.x * offset.x + axis.y * offset.y) * (1.0 / 6.2831853);
+        return turn < 0.0 ? turn + 1.0 : turn;
+    }
+    return (offset.x * axis.x + offset.y * axis.y) / length_squared;
+}
+
+float gradient_spread(uint spread, float t)
+{
+    if (spread == SPREAD_REPEAT)
+    {
+        return t - floor(t);
+    }
+    if (spread == SPREAD_REFLECT)
+    {
+        float folded = abs(t);
+        folded = folded - 2.0 * floor(folded * 0.5);
+        return folded > 1.0 ? 2.0 - folded : folded;
+    }
+    return t;
+}
+
+// The record's run at this fragment: t for the kind, the spread, the two stops around it
+// through their hint and their space. Exactly a stop's color at its position and outside the
+// run, as the CPU is - so a two-color run is the plain lerp every gradient was drawn with.
+float4 gradient_color(record_t record, float2 local)
+{
+    uint header = record.colors.y;
+    uint4 description = gradients[header].data;
+    uint count = min(description.w, GRADIENT_MAXIMUM_STOPS);
+    if (count == 0u)
+    {
+        return float4(0.0, 0.0, 0.0, 0.0);
+    }
+    float t = gradient_spread(description.z, gradient_position(description.x, record.gradient.xy, record.gradient.zw, local));
+    uint first = header + 1u;
+    uint4 opening = gradients[first].data;
+    if (count == 1u || !(t > asfloat(opening.x)))
+    {
+        return unpack_unorm4x8(opening.z);
+    }
+    uint4 closing = gradients[first + count - 1u].data;
+    if (!(t < asfloat(closing.x)))
+    {
+        return unpack_unorm4x8(closing.z);
+    }
+    uint segment = 0u;
+    for (uint walked = 0u; walked < GRADIENT_MAXIMUM_STOPS; walked++)
+    {
+        if (segment + 2u >= count || t < asfloat(gradients[first + segment + 1u].data.x))
+        {
+            break;
+        }
+        segment = segment + 1u;
+    }
+    uint4 lower = gradients[first + segment].data;
+    uint4 upper = gradients[first + segment + 1u].data;
+    float span = asfloat(upper.x) - asfloat(lower.x);
+    if (!(span > 0.0))
+    {
+        return unpack_unorm4x8(upper.z);
+    }
+    float amount = (t - asfloat(lower.x)) / span;
+    float hint = asfloat(lower.y) > 0.0 ? asfloat(lower.y) : 0.5;
+    if (hint != 0.5)
+    {
+        amount = hint >= 1.0 ? (amount >= 1.0 ? 1.0 : 0.0) : pow(amount, log(0.5) / log(hint));
+    }
+    if (!(amount > 0.0))
+    {
+        return unpack_unorm4x8(lower.z);
+    }
+    if (!(amount < 1.0))
+    {
+        return unpack_unorm4x8(upper.z);
+    }
+    return color_interpolate_space(unpack_unorm4x8(lower.z), unpack_unorm4x8(upper.z), amount, description.y);
+}
+
+float4 fill_color(record_t record, float2 local, uint flags)
+{
+    if ((flags & FLAG_GRADIENT) != 0u)
+    {
+        return gradient_color(record, local);
+    }
+    return unpack_unorm4x8(record.colors.x);
+}
+
+float4 shade_rect(record_t record, float2 local, uint flags)
+{
+    float4 result = float4(0.0, 0.0, 0.0, 0.0);
+    float signed_distance = rounded_box(local, record.rectangle, record.radii);
+    float fill_coverage = saturate(0.5 - signed_distance);
+    float4 fill = fill_color(record, local, flags);
+    // under an opaque fill that covers the pixel whole, the fill is drawn over the shadow
+    // with an alpha of exactly 1 - `over` then returns fill * 1 + shadow * 0, the fill whatever the
+    // shadow was - so the shadow, four Gaussian samples and eight error functions, is not evaluated.
+    bool fill_hides = fill.w >= 1.0 && fill_coverage >= 1.0;
+    float4 shadow_color = unpack_unorm4x8(record.colors.w);
+    if (shadow_color.w > 0.0 && !fill_hides)
+    {
+        float blur = record.shadow.x;
+        float spread = record.shadow.w;
+        float4 shadow_rectangle = float4(record.rectangle.x + record.shadow.y - spread, record.rectangle.y + record.shadow.z - spread, record.rectangle.z + 2.0 * spread, record.rectangle.w + 2.0 * spread);
+        float corner = max(max(record.radii.x, record.radii.y), max(record.radii.z, record.radii.w));
+        float coverage = 0.0;
+        if (blur > 0.0)
+        {
+            coverage = box_shadow(local, shadow_rectangle, max(blur / 3.0, 0.001), corner);
+        }
+        else
+        {
+            coverage = saturate(0.5 - rounded_box(local, shadow_rectangle, record.radii));
+        }
+        result = over(result, shadow_color, coverage);
+    }
+    if (fill.w > 0.0)
+    {
+        result = over(result, fill, fill_coverage);
+    }
+    float width = record.extra.x;
+    float4 border = unpack_unorm4x8(record.colors.z);
+    if (width > 0.0 && border.w > 0.0)
+    {
+        float inner_coverage = saturate(0.5 - (signed_distance + width));
+        result = over(result, border, max(fill_coverage - inner_coverage, 0.0));
+    }
+    return result;
+}
+
+float4 shade_mask(record_t record, float2 local, uint flags)
+{
+    float2 unit = (local - record.rectangle.xy) / record.rectangle.zw;
+    if (unit.x < 0.0 || unit.x > 1.0 || unit.y < 0.0 || unit.y > 1.0)
+    {
+        return float4(0.0, 0.0, 0.0, 0.0);
+    }
+    float2 uv = lerp(record.uv.xy, record.uv.zw, unit);
+    float coverage = sample(atlas, atlas_sampler, uv).x;
+    float4 color = fill_color(record, local, flags);
+    float alpha = color.w * coverage;
+    return float4(color.xyz * alpha, alpha);
+}
+
+// A color glyph: its color page's region, premultiplied as the atlas holds it, in its own colors at the record's
+// opacity - the text's, never its color, as browsers draw emoji.
+float4 shade_color_glyph(record_t record, float2 local)
+{
+    float2 unit = (local - record.rectangle.xy) / record.rectangle.zw;
+    if (unit.x < 0.0 || unit.x > 1.0 || unit.y < 0.0 || unit.y > 1.0)
+    {
+        return float4(0.0, 0.0, 0.0, 0.0);
+    }
+    float2 uv = lerp(record.uv.xy, record.uv.zw, unit);
+    return sample(color_atlas, color_sampler, uv) * unpack_unorm4x8(record.colors.x).w;
+}
+
+float4 shade_image(record_t record, float2 local, uint flags)
+{
+    float coverage = saturate(0.5 - rounded_box(local, record.rectangle, record.radii));
+    float2 unit = (local - record.rectangle.xy) / record.rectangle.zw;
+    unit = unit * record.extra.zw;
+    if ((flags & FLAG_TILE) != 0u)
+    {
+        unit = frac(unit);
+    }
+    unit = saturate(unit);
+    // The rotation is a **permutation of the unit coordinate** and nothing else: a quarter turn
+    // clockwise puts the source's bottom-left texel under the destination's top-left, so the drawn
+    // (u, v) reads the source at (v, 1 - u). The record's uv stays the axis-aligned region it
+    // always was. After the tile wrap, because what repeats is the rotated source.
+    uint turn = (flags >> FLAG_ROTATION_SHIFT) & 3u;
+    if (turn == 1u)
+    {
+        unit = float2(unit.y, 1.0 - unit.x);
+    }
+    else if (turn == 2u)
+    {
+        unit = float2(1.0 - unit.x, 1.0 - unit.y);
+    }
+    else if (turn == 3u)
+    {
+        unit = float2(1.0 - unit.y, unit.x);
+    }
+    // Bilinear taps stay half a texel in from the region's edges, so they never blend a
+    // neighbour in; nearest picks the texel under the point, clamped to the region's last.
+    // the one sample the record asks for, not both with one thrown away. A record's flags
+    // are the same at every fragment of its quad, so the branch is uniform over a pixel's neighbours
+    // and the bilinear sample's derivatives are those it always had.
+    float2 texel = float2(1.0, 1.0) / float2(texture_size(image));
+    float4 texel_color = float4(0.0, 0.0, 0.0, 0.0);
+    if ((flags & FLAG_NEAREST) != 0u)
+    {
+        float2 uv_nearest = min(lerp(record.uv.xy, record.uv.zw, unit), record.uv.zw - texel * 0.5);
+        texel_color = sample(image_nearest, nearest_sampler, uv_nearest);
+    }
+    else
+    {
+        float2 uv_bilinear = lerp(record.uv.xy + texel * 0.5, record.uv.zw - texel * 0.5, unit);
+        texel_color = sample(image, image_sampler, uv_bilinear);
+    }
+    float4 tint = unpack_unorm4x8(record.colors.x);
+    float alpha = texel_color.w * tint.w * coverage;
+    return float4(texel_color.xyz * tint.xyz * alpha, alpha);
+}
+
+float2 to_window(transform_t transform, float2 local)
+{
+    return float2(transform.forward_linear.x * local.x + transform.forward_linear.z * local.y + transform.forward_offset.x, transform.forward_linear.y * local.x + transform.forward_linear.w * local.y + transform.forward_offset.y);
+}
+
+// A feathered edge of a convex quad: coverage ramps across `feather` pixels centred on the edge.
+float feathered_edge(float2 from, float2 to, float2 p, float orientation, float feather)
+{
+    float2 edge = to - from;
+    float edge_length = length(edge);
+    if (edge_length < 0.000001)
+    {
+        return 1.0; // a triangle's repeated point
+    }
+    float signed_distance = (edge.x * (p.y - from.y) - edge.y * (p.x - from.x)) / edge_length * orientation;
+    return saturate(0.5 + signed_distance / feather);
+}
+
+// A hard edge, **watertight**: two quads that share one must between them cover every pixel along
+// it exactly once, or a fill tiled from quads - a ribbon's pieces, a fan's triangles, a stroke's
+// joins - shows a pinhole wherever a pixel centre falls on the shared line, and a doubled dot
+// wherever both claim it. Measured against `local` that cannot hold: each quad's `local` is
+// interpolated over its own instance and each measures from a different end of the edge, so the
+// two round differently, and a pixel within a hair of the line can land outside both - a ring of
+// five hundred segments came out with pinholes in it. So a hard edge is decided in **window**
+// space, at the exact pixel centre the rasteriser hands over, from the edge's two ends taken in
+// one canonical order: both quads compute the same number to the bit, with opposite signs.
+//
+// A pixel **on** the line is a tie, and the tie is where a vertex is decided: a fan's centre on a
+// pixel centre lies on every one of its sides at once, and it must still be covered exactly once.
+// The rule that does it is the rasteriser's - resolve every tie as though the pixel were moved by
+// one fixed infinitesimal step, which puts it inside exactly one of the triangles round a vertex -
+// and here that step is "the side the canonical direction leaves on its left". A tie is not
+// `side == 0`: the shaders are compiled with fast math, so `a * b - c * d` is a fused multiply-add
+// and a point exactly on a diagonal side comes out as that product's rounding residual, a sign per
+// side that agrees between the two quads but not around the vertex. So a tie is a side within a few
+// units in the last place of the terms it was made from - the same band for both quads, since both
+// compute those terms to the bit.
+float hard_edge(float2 from, float2 to, float2 window_from, float2 window_to, float2 pixel, float window_orientation)
+{
+    float2 edge = to - from;
+    if (length(edge) < 0.000001)
+    {
+        return 1.0; // a triangle's repeated point
+    }
+    bool swapped = window_to.x < window_from.x || (window_to.x == window_from.x && window_to.y < window_from.y);
+    float2 first = swapped ? window_to : window_from;
+    float2 second = swapped ? window_from : window_to;
+    float along = (second.x - first.x) * (pixel.y - first.y);
+    float across = (second.y - first.y) * (pixel.x - first.x);
+    float side = along - across;
+    float direction = swapped ? -window_orientation : window_orientation;
+    if (abs(side) <= (abs(along) + abs(across)) * 0.000001)
+    {
+        return direction > 0.0 ? 1.0 : 0.0;
+    }
+    return side * direction > 0.0 ? 1.0 : 0.0;
+}
+
+float quad_edge(float2 from, float2 to, float2 window_from, float2 window_to, float2 local, float2 pixel, float orientation, float window_orientation, float feather, bool feathered)
+{
+    if (feathered)
+    {
+        return feathered_edge(from, to, local, orientation, feather);
+    }
+    return hard_edge(from, to, window_from, window_to, pixel, window_orientation);
+}
+
+float4 shade_quad(record_t record, float2 local, float2 pixel, uint flags)
+{
+    float2 p0 = record.radii.xy;
+    float2 p1 = record.radii.zw;
+    float2 p2 = record.uv.xy;
+    float2 p3 = record.uv.zw;
+    float feather = max(record.extra.y, 0.001);
+    float orientation = quad_area(p0, p1, p2, p3) < 0.0 ? -1.0 : 1.0;
+    transform_t transform = transforms[record.header.z];
+    float2 w0 = to_window(transform, p0);
+    float2 w1 = to_window(transform, p1);
+    float2 w2 = to_window(transform, p2);
+    float2 w3 = to_window(transform, p3);
+    float window_orientation = quad_area(w0, w1, w2, w3) < 0.0 ? -1.0 : 1.0;
+    uint edges = flags >> FLAG_EDGE_SHIFT;
+    float coverage = quad_edge(p0, p1, w0, w1, local, pixel, orientation, window_orientation, feather, (edges & 1u) != 0u);
+    coverage *= quad_edge(p1, p2, w1, w2, local, pixel, orientation, window_orientation, feather, (edges & 2u) != 0u);
+    coverage *= quad_edge(p2, p3, w2, w3, local, pixel, orientation, window_orientation, feather, (edges & 4u) != 0u);
+    coverage *= quad_edge(p3, p0, w3, w0, local, pixel, orientation, window_orientation, feather, (edges & 8u) != 0u);
+    float4 color = fill_color(record, local, flags);
+    float alpha = color.w * coverage;
+    return float4(color.xyz * alpha, alpha);
+}
+
+// Every clip of the chain, by signed distance in the clip's own space. render_gpu.cpp's
+// _gpu_rounded_box is rounded_box's twin, which the weighing and the runner's judge measure with.
+float clip_coverage(uint clip_index, float2 window)
+{
+    float coverage = 1.0;
+    uint index = clip_index;
+    for (int depth = 0; depth < 8; depth++)
+    {
+        if (index == 0u)
+        {
+            break;
+        }
+        clip_t clip_record = clips[index];
+        transform_t transform = transforms[clip_record.links.x];
+        float2 local = float2(transform.inverse_linear.x * window.x + transform.inverse_linear.z * window.y + transform.inverse_offset.x, transform.inverse_linear.y * window.x + transform.inverse_linear.w * window.y + transform.inverse_offset.y);
+        coverage *= saturate(0.5 - rounded_box(local, clip_record.rectangle, clip_record.radii));
+        index = clip_record.links.y;
+    }
+    return coverage;
+}
+
+// ---- fragment ---------------------------------------------------------------------------
+
+float4 fragment_main(vertex_output_t input) @target(0)
+{
+    record_t record = records[input.record];
+    uint kind = record.header.x & 255u;
+    uint flags = (record.header.x >> 8u) & 255u;
+    bool pixel_exact = settings.y > 0.5;
+    // A tight record under a pixel-exact draw has the identity for its transform, so its point is the pixel's exact
+    // centre: shaded there, not at the interpolated varying, a texel or a tile's edge on a centre is decided one way.
+    float2 local = pixel_exact && (record.header.y & GPU_RECORD_TIGHT) != 0u ? input.position.xy : input.local;
+    float4 color = float4(0.0, 0.0, 0.0, 0.0);
+    if (kind == KIND_RECT)
+    {
+        color = shade_rect(record, local, flags);
+    }
+    else if (kind == KIND_GLYPH || kind == KIND_MASK)
+    {
+        color = shade_mask(record, local, flags);
+    }
+    else if (kind == KIND_IMAGE)
+    {
+        color = shade_image(record, local, flags);
+    }
+    else if (kind == KIND_COLOR_GLYPH)
+    {
+        color = shade_color_glyph(record, local);
+    }
+    else
+    {
+        color = shade_quad(record, input.local, input.position.xy, flags);
+    }
+    // Under a pixel-exact draw the clip is measured at the pixel's exact centre, which is the window point the
+    // interpolated varying only approximates: a centre inside an aligned clip then has a factor of exactly 1.
+    float2 clip_point = pixel_exact ? input.position.xy : input.window;
+    if (!pixel_exact || (record.header.y & GPU_RECORD_CONTAINED) == 0u)
+    {
+        color = color * clip_coverage(record.header.y & CLIP_INDEX_MASK, clip_point);
+    }
+    if (settings.x > 0.5 && color.w > 0.0)
+    {
+        float3 straight = color.xyz / color.w;
+        color = float4(float3(channel_to_linear(straight.x), channel_to_linear(straight.y), channel_to_linear(straight.z)) * color.w, color.w);
+    }
+    return color;
+}

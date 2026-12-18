@@ -1,0 +1,30 @@
+// ID pass: the same boxes into an r32u target, each fragment its object's id - the depth test keeps the nearest, so
+// a texel holds the id of what is seen there (0 is nothing: the pass clears to it).
+uniform object
+{
+    float4x4 model_view_projection;
+    uint object_id;
+} @uniform(0);
+
+struct vertex_input_t
+{
+    float3 position @location(0);
+    float3 normal @location(1);
+};
+
+struct vertex_output_t
+{
+    float4 position @position;
+};
+
+vertex_output_t vertex_main(vertex_input_t input)
+{
+    vertex_output_t output;
+    output.position = model_view_projection * float4(input.position, 1.0);
+    return output;
+}
+
+uint4 fragment_main(vertex_output_t input) @target(0)
+{
+    return uint4(object_id, 0u, 0u, 1u);
+}

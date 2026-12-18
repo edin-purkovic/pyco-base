@@ -1,0 +1,68 @@
+// Atomics: every operation on readwrite storage buffer elements (plain, struct member,
+// through a parameter) and on shared memory, with and without the original value,
+// compare-exchange in both forms, int and uint targets.
+uniform settings
+{
+    uint count;
+    int bias;
+} @uniform(0);
+
+struct bucket_t
+{
+    uint hits;
+    int minimum;
+    uint2 padding;
+};
+
+readwrite_storage_buffer_t<uint> counters @storage_buffer(0);
+readwrite_storage_buffer_t<bucket_t> buckets @storage_buffer(1);
+storage_buffer_t<uint> values @storage_buffer(0);
+
+shared uint local_total;
+shared int local_minimum;
+
+struct compute_input_t
+{
+    uint3 global_id @global_id;
+    uint local_index @local_index;
+};
+
+uint claim(readwrite_storage_buffer_t<uint> target, uint amount)
+{
+    uint slot = 0u;
+    atomic_add(target[0], amount, slot);
+    return slot;
+}
+
+void compute_main(compute_input_t input) @compute(64, 1, 1)
+{
+    uint index = input.global_id.x;
+    if (input.local_index == 0u)
+    {
+        local_total = 0u;
+        local_minimum = 2147483647;
+    }
+    barrier();
+    uint value = index < count ? values[index] : 0u;
+    atomic_add(local_total, value);
+    atomic_min(local_minimum, int(value) + bias);
+    barrier();
+    if (input.local_index == 0u)
+    {
+        atomic_add(counters[1], local_total);
+        atomic_min(buckets[0].minimum, local_minimum);
+    }
+    uint slot = claim(counters, 1u);
+    atomic_max(counters[2], slot);
+    atomic_and(counters[3], value);
+    atomic_or(counters[4], 1u << (index & 31u));
+    atomic_xor(counters[5], value);
+    uint previous = 0u;
+    atomic_exchange(counters[6], index, previous);
+    atomic_add(buckets[index % 4u].hits, 1u);
+    atomic_compare_exchange(counters[7], 0u, index + 1u);
+    uint seen = 0u;
+    atomic_compare_exchange(counters[8], previous, index, seen);
+    if (seen == previous)
+        atomic_add(counters[9], 1u);
+}

@@ -1,0 +1,161 @@
+# examples/game_ui/assets/adventure_theme.pdoc - the adventure skin as a **file**.
+#
+# Every name in the game family's table, drawn from the sprite sheet beside this document. Nothing
+# here is anything `set_style` could not say from code: this is that table serialised, which is the
+# whole of what `styles_load` is. An app registers the sheet under the name the sprites are
+# qualified by - `register_sheet(panel, "adventure", ...)` - and calls `ui::styles_load`.
+#
+# `design_system --item "Game controls" --sheet examples/game_ui/assets/adventure.pdoc \
+#                --theme examples/game_ui/assets/adventure_theme.pdoc`
+#
+# Three things about the grammar are the document format's rather than a preference: a record
+# header is `type name`, so a variant's state rides inside the quoted name; an attribute key is a
+# strict identifier, so a sub-field is `fill_tint` and not `fill.tint`; and `#` opens a comment, so
+# a hex color is quoted.
+
+# A theme document has two halves - the `theme` records are the tokens and the `style` records are
+# the skin - and the two loaders read one each. This file is all skin, so its `theme` record is
+# empty: present because `theme_load` is right to refuse a file that names no tokens *at all* (a
+# `thme` typo would otherwise load cleanly and change nothing), and empty because a game wearing
+# this skin picks its own tokens.
+theme
+
+style "game.panel"
+- fill: sprite, "adventure/panel_brown"
+- text: "#422c17ff"
+
+style "game.panel.inset"
+- fill: sprite, "adventure/panel_brown_dark"
+
+# The adventure pack ships no hover or pressed art, so a button's states are a **tint**: the
+# region, the insets and the fits come from the base and the variant says only what differs, which
+# is exactly what merge_paint's per-field rule is for.
+style "game.button"
+- fill: sprite, "adventure/button_brown"
+- text: "#422c17ff"
+
+style "game.button hovered"
+- fill_tint: "#ffffffff"
+
+style "game.button active"
+- fill_tint: "#d1d1d1ff"
+
+style "game.button focused"
+- fill_tint: "#fff2b8ff"
+
+style "game.button disabled"
+- fill_tint: "#ffffff73"
+
+style "game.button.primary"
+- fill: sprite, "adventure/button_red"
+- text: "#38210dff"
+
+style "game.button.primary hovered"
+- fill_tint: "#ffffffff"
+
+style "game.button.primary active"
+- fill_tint: "#d1d1d1ff"
+
+style "game.toggle"
+- fill: sprite, "adventure/checkbox_brown_empty"
+
+style "game.toggle.checked"
+- fill: sprite, "adventure/checkbox_brown_checked"
+
+# **The bar art is a vertical capsule and these bars are horizontal**, so the source is turned a
+# quarter before it is sampled. A nine-slice can only stretch an edge that is uniform along the
+# stretched axis: unturned, the arc at each end is the top and bottom edge cell and is smeared
+# across the whole width whatever the insets are cut at. Turned, the ends are the drawn *ends* at
+# their own size and what stretches is the capsule's straight side. The same
+# sprite unrotated is a vertical bar, which is why the sheet document carries no rotation.
+style "game.slider.track"
+- fill: sprite, "adventure/progress_blue_border"
+- fill_rotate: 90
+
+style "game.slider.fill"
+- fill: sprite, "adventure/progress_blue"
+- fill_rotate: 90
+
+style "game.slider.handle"
+- fill: sprite, "adventure/checkbox_brown_empty"
+
+# A brown well rather than the blue shell the slider uses: a fill has to be legible *against* its
+# track, and progress_blue on progress_blue_border is blue on blue.
+style "game.progress.track"
+- fill: sprite, "adventure/panel_brown_dark"
+
+style "game.progress.fill"
+- fill: sprite, "adventure/progress_blue"
+- fill_rotate: 90
+
+style "game.progress.ghost"
+- fill: sprite, "adventure/progress_red"
+- fill_rotate: 90
+
+# The other half of the same idea: a state may be a different **region** rather than a tint of the
+# same one - `blend_style` takes an identity whole from the nearer end for exactly that reason -
+# and the cursor's row is a different plate entirely.
+style "game.list.row"
+- fill: sprite, "adventure/button_grey"
+
+style "game.list.row focused"
+- fill: sprite, "adventure/button_brown"
+
+style "game.list.row disabled"
+- fill_tint: "#ffffff66"
+
+style "game.list.cursor"
+- fill: sprite, "adventure/minimap_arrow_b"
+
+style "game.tab"
+- fill: sprite, "adventure/button_grey"
+
+style "game.tab.selected"
+- fill: sprite, "adventure/button_brown"
+
+# A slot: the inset's art, a shade under it at rest - so that lit, under the
+# pointer or under a carried thing it would take, is the art as drawn: a tint can only darken. The
+# slot a thing was picked up from is darker still, and the cursor's is gold.
+style "game.slot"
+- fill: sprite, "adventure/panel_brown_dark"
+- fill_tint: "#ccccccff"
+- text: "#fff2e4ff"
+
+style "game.slot hovered"
+- fill_tint: "#ffffffff"
+
+style "game.slot active"
+- fill_tint: "#8c8c8cff"
+
+style "game.slot focused"
+- fill_tint: "#ffcc59ff"
+
+style "game.slot disabled"
+- fill_tint: "#cccccc73"
+
+# How many of a thing a slot holds stands on a chip of its own, so it reads whatever the picture
+# under it is - and the hand's count wears the same chip, being drawn by the same function.
+style "game.slot.count"
+- fill: "#422c17ff"
+- text: "#fff2e4ff"
+- corner_radius: 3
+
+# A title plate that **overhangs the panel it heads**, which is the shape this art is drawn for:
+# the ribbon's ends are its corners and the middle stretches.
+style "game.banner"
+- fill: sprite, "adventure/banner_hanging"
+- text: "#fff2e4ff"
+
+style "game.tooltip"
+- fill: sprite, "adventure/panel_grey_bolts"
+- text: "#292e38ff"
+
+style "game.dialog"
+- fill: sprite, "adventure/panel_grey_bolts_dark"
+- text: "#e6ebf5ff"
+
+# A name a file carries replaces the style whole, so a title says its size as well as its color:
+# with only a color here it would draw at the body size, since nothing merges the flat default in.
+style "game.text.title"
+- text: "#ffdb6bff"
+- font_size: 22

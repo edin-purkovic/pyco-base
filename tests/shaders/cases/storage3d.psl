@@ -1,0 +1,29 @@
+// Storage textures beyond 2D: read-only and read-write 2D arrays (uint3 texel + layer)
+// and 3D textures (uint3 texel), load and store, next to a plain 2D one.
+uniform settings
+{
+    uint layer;
+    uint depth;
+} @uniform(0);
+
+storage_texture2d_array_t<float4> slices_in @storage_texture(0);
+storage_texture3d_t<float4> volume_in @storage_texture(1);
+storage_texture2d_t<uint4> mask @storage_texture(2);
+readwrite_storage_texture2d_array_t<float4> slices_out @storage_texture(0);
+readwrite_storage_texture3d_t<float4> volume_out @storage_texture(1);
+
+struct compute_input_t
+{
+    uint3 global_id @global_id;
+};
+
+void compute_main(compute_input_t input) @compute(8, 8, 1)
+{
+    uint3 texel = uint3(input.global_id.xy, layer);
+    float4 slice = load(slices_in, texel);
+    float4 voxel = load(volume_in, uint3(input.global_id.xy, depth));
+    uint4 bits = load(mask, input.global_id.xy);
+    float4 blended = bits.x != 0u ? slice * 0.5 + voxel * 0.5 : slice;
+    store(slices_out, texel, blended);
+    store(volume_out, uint3(input.global_id.xy, depth), voxel * 0.9 + blended * 0.1);
+}

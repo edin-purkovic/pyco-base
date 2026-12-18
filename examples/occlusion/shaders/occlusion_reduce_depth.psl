@@ -1,0 +1,27 @@
+// The pyramid's level 0 from the occluders' depth: each texel the farthest (the largest depth - depth runs 0 near to
+// 1 far, nothing flipped) of the four depth texels under it, read at once by gather at their shared corner. Written to
+// the scratch; a copy puts it into the pyramid (SDL_GPU forbids reading a texture a compute pass writes).
+uniform reduce
+{
+    uint size; // the level's texels a side; the depth texture has twice as many
+} @uniform(0);
+
+depth_texture2d_t depth @texture(0);
+sampler_t point @sampler(0);
+readwrite_storage_texture2d_t<float4> level_out @storage_texture(0);
+
+struct compute_input_t
+{
+    uint3 global_id @global_id;
+};
+
+void compute_main(compute_input_t input) @compute(8, 8, 1)
+{
+    if (input.global_id.x >= size || input.global_id.y >= size)
+    {
+        return;
+    }
+    float2 corner = (float2(input.global_id.xy) * 2.0 + 1.0) / float(size * 2u);
+    float4 four = gather(depth, point, corner);
+    store(level_out, input.global_id.xy, float4(max(max(four.x, four.y), max(four.z, four.w)), 0.0, 0.0, 0.0));
+}

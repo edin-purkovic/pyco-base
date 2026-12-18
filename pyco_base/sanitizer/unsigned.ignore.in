@@ -1,0 +1,112 @@
+# pyco_base/sanitizer/unsigned.ignore.in - what -fsanitize=unsigned-integer-overflow does not check in pyco base's code.
+# CMake configures it into the build directory with pyco base's own source directory written in, and
+# the `pyco-sanitizer` target names the configured file on every compile that links pyco-base - an app's as well as
+# pyco base's own.
+#
+# The check names the `length - 1 - at` class outright: an unsigned sum, difference or product past its type is a
+# report, and in the gate's build it stops the run. So what wraps **by design** is named here, and nothing else:
+#  - a wrap by design is listed **by function, never by file**, and the function holds the mixing and nothing more -
+#    where a hash sat inside a larger function it was moved into one of its own, so the rest stays checked;
+#  - a wrap that could be written without wrapping was (int64_to_string's magnitude, random_range's threshold,
+#    the shortest-digits middle, the code view's wrap counts, 25 loop tests that decremented past zero);
+#  - a hash or a generator added later is added here by name, with a word why.
+# A function is named by its mangled name, as clang matches it: `_ZN4pyco` + the name's length and the name, an `L`
+# before a file's static, the nested namespace's length and name before it (`7diagram`, `2ui`), and `E*` for any
+# parameters. Each is a function whose every operation is the wrap its reason gives. They are pyco's namespace, so they
+# match nothing of an app's that is not written into `namespace pyco`.
+# **Every path is pyco base's own, written whole**: a glob that began with `*/` matched an app's own
+# tests/core/ and thirdparty/ as well, once the flags reached an app, and the app's wraps went unchecked by nobody's
+# choice. An app's own wraps are its own list, beside this one (`pyco_sanitizer_ignore`, CMakeLists.txt).
+
+[unsigned-integer-overflow]
+
+# ---- third party, by path: not the library under check, and vendored as it is
+src:@PYCO_SOURCE_DIR@/thirdparty/*
+
+# ---- the tests, by path: a test is not the library under check - its generators, seeds and hashes wrap. tests/asan is
+# not here: its probe's wrap is the canary that shows this check sees. Nor is tests/subdirectory: its parent stands for
+# an app, whose own wraps are seen unless its own list names them (its asan probe shows it).
+src:@PYCO_SOURCE_DIR@/tests/core/*
+src:@PYCO_SOURCE_DIR@/tests/ui/*
+src:@PYCO_SOURCE_DIR@/tests/git/*
+src:@PYCO_SOURCE_DIR@/tests/json/*
+src:@PYCO_SOURCE_DIR@/tests/link/*
+src:@PYCO_SOURCE_DIR@/tests/nodes/*
+src:@PYCO_SOURCE_DIR@/tests/process/*
+src:@PYCO_SOURCE_DIR@/tests/shaders/*
+src:@PYCO_SOURCE_DIR@/tests/svg/*
+src:@PYCO_SOURCE_DIR@/tests/tsan/*
+src:@PYCO_SOURCE_DIR@/tests/peak_memory.cpp
+src:@PYCO_SOURCE_DIR@/tests/peak_memory.h
+src:@PYCO_SOURCE_DIR@/tests/refusing_allocator.h
+src:@PYCO_SOURCE_DIR@/tests/watchdog.h
+
+# ---- pyco_base.h's identifier hashes
+# FNV-1a, 64 and 32 bits, both overloads each and the runtime ones (core/hashing.cpp): a multiply by its prime mod 2^n
+fun:_ZN4pyco13hash_fnv1a_64E*
+fun:_ZN4pyco13hash_fnv1a_32E*
+# splitmix64's finaliser: two multiplies mod 2^64
+fun:_ZN4pyco8hash_mixE*
+# the golden ratio's constant added to the value: a sum mod 2^64, then hash_mix
+fun:_ZN4pyco12hash_combineE*
+
+# ---- core/hashing.cpp: the digests, each modular arithmetic by its specification
+# the streaming door: FNV-1a's multiply in each step (the rest of its kinds call the functions below)
+fun:_ZN4pyco11hash_updateE*
+# xxHash64: its rounds, merge, lanes' seeds (a seed minus a prime) and its avalanche
+fun:_ZN4pycoL13_xxhash_roundE*
+fun:_ZN4pycoL13_xxhash_mergeE*
+fun:_ZN4pycoL13_xxhash_beginE*
+fun:_ZN4pycoL11_xxhash_endE*
+# SHA-256's compression: every word sum is mod 2^32 (FIPS 180-4)
+fun:_ZN4pycoL13_sha256_blockE*
+
+# ---- core/random.cpp
+# PCG32's step: the state times the LCG multiplier plus the increment, mod 2^64
+fun:_ZN4pycoL12_random_nextE*
+# PCG32's seeding: the seed added to the stepped state, mod 2^64, as the reference's pcg32_srandom_r does - any seed
+# above what the state holds wraps, a clock's among them (a first run under the sanitizer stopped there). The
+# stream's `(stream << 1) | 1` drops its top bit by design (2^63 streams) and is no overflow to the sanitizer.
+fun:_ZN4pyco11random_seedE*
+
+# ---- core/decimal.cpp
+# a 128-bit sum's low word: its wrap is the carry into the high one (Eisel-Lemire's second product)
+fun:_ZN4pycoL8_add_128E*
+
+# ---- diagram/router.cpp
+# Fibonacci hashing of a visit's key: a multiply by 2^64 over the golden ratio, mod 2^64
+fun:_ZN4pyco7diagramL15_fibonacci_hashE*
+
+# ---- filesystem/ignore.cpp
+# FNV-1a over a pattern's bytes, folded or not
+fun:_ZN4pyco10filesystemL5_hashE*
+
+# ---- json/strings.cpp
+# the word scans' zero-byte test, (v - 0x01..) & ~v: a subtraction borrowing across bytes by design
+fun:_ZN4pyco4jsonL12_bytes_belowE*
+
+# ---- nodes: tree.cpp and pyco_base.h
+# a slot's first generation: murmur3's finaliser over the seed's and the index's odd multiples, mod 2^32
+fun:_ZN4pyco5nodes17_first_generationE*
+# a change tick against a reading: the signed difference of two stamps, mod 2^32, so the counter may wrap
+fun:_ZN4pyco5nodes10tick_afterE*
+
+# ---- shaders/preprocessor.cpp
+# an #if's `+`, `-` (unary minus as the difference from 0, `INT64_MIN / -1` as its negation) and `*`, which wrap in 64
+# bits by the language's rule; each function holds its one operation, the evaluator around them stays
+# checked
+fun:_ZN4pyco7shadersL13_wrapping_sumE*
+fun:_ZN4pyco7shadersL20_wrapping_differenceE*
+fun:_ZN4pyco7shadersL17_wrapping_productE*
+
+# ---- text/sequences.cpp
+# FNV-1a over a face and its codepoints: the shaped-sequence cache's key
+fun:_ZN4pyco4textL14_sequence_hashE*
+
+# ---- ui/layout.cpp
+# one FNV-1a step of an anonymous box's identity (_space_identity's walk stays checked)
+fun:_ZN4pyco2uiL14_identity_foldE*
+
+# ---- ui/components/grid/draw.cpp
+# a laid-out cell paragraph's key: multiplies by mixing constants (_grid_cached_text's cache stays checked)
+fun:_ZN4pyco2uiL14_grid_text_keyE*

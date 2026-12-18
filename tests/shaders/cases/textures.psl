@@ -1,0 +1,61 @@
+// Textures beyond 2D: a 2D array (uv + layer), a cube map (direction), a 3D texture
+// (uvw) and a depth array with a compare sampler (cascaded shadow maps), sampled with
+// sample / sample_level / sample_compare and measured with texture_size, in both stages.
+uniform scene
+{
+    float4x4 model_view_projection;
+    float layer;
+    float slice;
+    float cascade;
+} @uniform(0);
+
+texture2d_array_t atlas @texture(0);
+texturecube_t environment @texture(1);
+texture3d_t volume @texture(2);
+depth_texture2d_array_t cascades @texture(3);
+sampler_t trilinear @sampler(0);
+compare_sampler_t shadow_sampler @sampler(1);
+
+struct vertex_input_t
+{
+    float3 position @location(0);
+    float3 normal @location(1);
+    float2 uv @location(2);
+};
+
+struct vertex_output_t
+{
+    float4 position @position;
+    float3 normal;
+    float2 uv;
+    float ambient;
+};
+
+vertex_output_t vertex_main(vertex_input_t input)
+{
+    vertex_output_t output;
+    output.position = model_view_projection * float4(input.position, 1.0);
+    output.normal = input.normal;
+    output.uv = input.uv;
+    // vertex stage: explicit levels only
+    float4 sky = sample_level(environment, trilinear, input.normal, 4.0);
+    float density = sample_level(volume, trilinear, float3(input.uv, slice), 0.0).r;
+    output.ambient = sky.g * (1.0 - density) + sample_compare(cascades, shadow_sampler, float3(input.uv, cascade), 0.5);
+    return output;
+}
+
+float4 fragment_main(vertex_output_t input) @target(0)
+{
+    float4 base = sample(atlas, trilinear, float3(input.uv, layer));
+    float4 reflection = sample(environment, trilinear, reflect(float3(0.0, 0.0, 1.0), normalize(input.normal)));
+    float fog = sample(volume, trilinear, float3(input.uv, slice)).r;
+    float lit = sample_compare(cascades, shadow_sampler, float3(input.uv, cascade), 0.5);
+    float depth_value = sample(cascades, trilinear, float3(input.uv, cascade));
+    uint3 atlas_size = texture_size(atlas);
+    uint2 environment_size = texture_size(environment);
+    uint3 volume_size = texture_size(volume);
+    uint3 cascade_size = texture_size(cascades);
+    float texel = 1.0 / float(atlas_size.z + volume_size.z + cascade_size.z + environment_size.x);
+    float3 color = lerp(base.rgb, reflection.rgb, 0.3) * (0.2 + 0.8 * lit) * input.ambient;
+    return float4(lerp(color, float3(0.5, 0.6, 0.7), fog), depth_value + texel);
+}

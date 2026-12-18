@@ -1,0 +1,46 @@
+// Ten thousand cubes from one storage buffer of records: each draw (or each instance of
+// one draw) names its record with @record_index and reads its transform and color from it.
+struct record_t
+{
+    float4x4 model;
+    float4 color;
+};
+
+uniform scene
+{
+    float4x4 view_projection;
+    float3 light_direction;
+    float ambient;
+} @uniform(0);
+
+storage_buffer_t<record_t> records @storage_buffer(0);
+
+struct vertex_input_t
+{
+    float3 position @location(0);
+    float3 normal @location(1);
+    uint record @record_index;
+};
+
+struct vertex_output_t
+{
+    float4 position @position;
+    float3 normal;
+    float4 color;
+};
+
+vertex_output_t vertex_main(vertex_input_t input)
+{
+    vertex_output_t output;
+    record_t record = records[input.record];
+    output.position = view_projection * record.model * float4(input.position, 1.0);
+    output.normal = (record.model * float4(input.normal, 0.0)).xyz;
+    output.color = record.color;
+    return output;
+}
+
+float4 fragment_main(vertex_output_t input) @target(0)
+{
+    float diffuse = max(dot(normalize(input.normal), normalize(light_direction)), 0.0);
+    return float4(input.color.rgb * (ambient + (1.0 - ambient) * diffuse), 1.0);
+}

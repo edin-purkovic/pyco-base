@@ -1,0 +1,5 @@
+// expect: firstbithigh(...) cannot take 'int' as its first argument
+// stage: vertex
+struct i_t { int value @location(0); };
+struct o_t { float4 position @position; };
+o_t vertex_main(i_t input) { o_t o; o.position = float4(float(firstbithigh(input.value)), 0.0, 0.0, 1.0); return o; }

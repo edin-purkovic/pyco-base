@@ -1,0 +1,46 @@
+// A quad sampling a texture. texture_size() drives a pixel-grid overlay so the
+// sampler filter (nearest / linear) is visible.
+uniform uniforms
+{
+    float2 scale;  // aspect correction
+    float time;
+    uint show_grid;
+} @uniform(0);
+
+texture2d_t albedo @texture(0);
+sampler_t albedo_sampler @sampler(0);
+
+struct vertex_input_t
+{
+    float2 position @location(0);
+    float2 uv @location(1);
+};
+
+struct vertex_output_t
+{
+    float4 position @position;
+    float2 uv;
+};
+
+vertex_output_t vertex_main(vertex_input_t input)
+{
+    vertex_output_t output;
+    float angle = time * 0.3;
+    float2 rotated = float2(input.position.x * cos(angle) - input.position.y * sin(angle), input.position.x * sin(angle) + input.position.y * cos(angle));
+    output.position = float4(rotated * scale, 0.0, 1.0);
+    output.uv = input.uv;
+    return output;
+}
+
+float4 fragment_main(vertex_output_t input) @target(0)
+{
+    float4 color = sample(albedo, albedo_sampler, input.uv);
+    if (show_grid != 0u)
+    {
+        float2 texels = input.uv * float2(texture_size(albedo));
+        float2 distance_to_edge = abs(frac(texels) - 0.5);
+        float line = step(0.45, max(distance_to_edge.x, distance_to_edge.y));
+        color.rgb = lerp(color.rgb, float3(0.0, 0.0, 0.0), line * 0.35);
+    }
+    return color;
+}

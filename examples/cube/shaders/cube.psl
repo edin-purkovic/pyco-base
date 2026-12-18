@@ -1,0 +1,32 @@
+// cube.psl - the example's shader, compiled at build time by pyco-shaderc into
+// cube_shader.h (see pyco_add_shaders in examples/CMakeLists.txt).
+
+uniform uniforms
+{
+    float4x4 model_view_projection;
+} @uniform(0);
+
+struct vertex_input_t
+{
+    float3 position @location(0);
+    float3 color @location(1);
+};
+
+struct vertex_output_t
+{
+    float4 position @position;
+    float4 color;
+};
+
+vertex_output_t vertex_main(vertex_input_t input)
+{
+    vertex_output_t output;
+    output.color = float4(input.color, 1.0);
+    output.position = model_view_projection * float4(input.position, 1.0);
+    return output;
+}
+
+float4 fragment_main(vertex_output_t input) @target(0)
+{
+    return input.color;
+}

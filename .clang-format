@@ -1,0 +1,13 @@
+# pyco base formatting. This is the style VS Code's C++ extension applies by default
+# ("Visual Studio" fallback) with namespaces indented; format on save keeps it.
+BasedOnStyle: LLVM
+UseTab: Never
+IndentWidth: 4
+TabWidth: 4
+BreakBeforeBraces: Allman
+AllowShortIfStatementsOnASingleLine: false
+IndentCaseLabels: false
+ColumnLimit: 0
+NamespaceIndentation: All
+SortIncludes: Never
+InsertBraces: true # every if / else / for / while body in braces, even one statement

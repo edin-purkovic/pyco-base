@@ -1,0 +1,124 @@
+sheet weapons
+- image: "../../../thirdparty/kenney/desert-shooter/PNG/Weapons/tilemap_packed.png"
+- size: 240, 96
+- pixel_scale: 1
+
+sprite weapons_0
+- region: 0, 0, 24, 24
+
+sprite weapons_1
+- region: 24, 0, 24, 24
+
+sprite weapons_10
+- region: 0, 24, 24, 24
+
+sprite weapons_11
+- region: 24, 24, 24, 24
+
+sprite weapons_12
+- region: 48, 24, 24, 24
+
+sprite weapons_13
+- region: 72, 24, 24, 24
+
+sprite weapons_14
+- region: 96, 24, 24, 24
+
+sprite weapons_15
+- region: 120, 24, 24, 24
+
+sprite weapons_16
+- region: 144, 24, 24, 24
+
+sprite weapons_17
+- region: 168, 24, 24, 24
+
+sprite knife_teal
+- region: 192, 24, 24, 24
+
+sprite weapons_19
+- region: 216, 24, 24, 24
+
+sprite weapons_2
+- region: 48, 0, 24, 24
+
+sprite weapons_20
+- region: 0, 48, 24, 24
+
+sprite weapons_21
+- region: 24, 48, 24, 24
+
+sprite weapons_22
+- region: 48, 48, 24, 24
+
+sprite bullet
+- region: 72, 48, 24, 24
+
+sprite weapons_24
+- region: 96, 48, 24, 24
+
+sprite crosshair
+- region: 120, 48, 24, 24
+
+sprite shot
+- region: 144, 48, 24, 24
+
+sprite magnet
+- region: 168, 48, 24, 24
+
+sprite weapons_28
+- region: 192, 48, 24, 24
+
+sprite weapons_29
+- region: 216, 48, 24, 24
+
+sprite rifle
+- region: 72, 0, 24, 24
+
+sprite weapons_30
+- region: 0, 72, 24, 24
+
+sprite weapons_31
+- region: 24, 72, 24, 24
+
+sprite weapons_32
+- region: 48, 72, 24, 24
+
+sprite weapons_33
+- region: 72, 72, 24, 24
+
+sprite weapons_34
+- region: 96, 72, 24, 24
+
+sprite weapons_35
+- region: 120, 72, 24, 24
+
+sprite weapons_36
+- region: 144, 72, 24, 24
+
+sprite weapons_37
+- region: 168, 72, 24, 24
+
+sprite weapons_38
+- region: 192, 72, 24, 24
+
+sprite weapons_39
+- region: 216, 72, 24, 24
+
+sprite weapons_4
+- region: 96, 0, 24, 24
+
+sprite weapons_5
+- region: 120, 0, 24, 24
+
+sprite weapons_6
+- region: 144, 0, 24, 24
+
+sprite weapons_7
+- region: 168, 0, 24, 24
+
+sprite knife
+- region: 192, 0, 24, 24
+
+sprite axe
+- region: 216, 0, 24, 24

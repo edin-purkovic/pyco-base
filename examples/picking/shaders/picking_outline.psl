@@ -1,0 +1,60 @@
+// Outline pass: a full-screen triangle over the finished scene. The fragment shader
+// reads the ID buffer as an integer sampled texture - load(), no sampler, texel-exact -
+// and paints the texels just outside the picked object.
+uniform outline
+{
+    uint picked_id;
+} @uniform(0);
+
+texture2d_t<uint4> ids @texture(0);
+
+struct vertex_input_t
+{
+    uint vertex_id @vertex_id;
+};
+
+struct vertex_output_t
+{
+    float4 position @position;
+};
+
+vertex_output_t vertex_main(vertex_input_t input)
+{
+    vertex_output_t output;
+    float2 corner = float2(float(int(input.vertex_id & 1u) * 4 - 1), float(int(input.vertex_id >> 1u) * 4 - 1));
+    output.position = float4(corner, 0.0, 1.0);
+    return output;
+}
+
+float4 fragment_main(vertex_output_t input) @target(0)
+{
+    if (picked_id == 0u)
+    {
+        discard;
+    }
+    uint2 texel = uint2(uint(input.position.x), uint(input.position.y));
+    if (load(ids, texel).r == picked_id)
+    {
+        discard; // inside the object; the outline sits just outside it
+    }
+    uint2 size = texture_size(ids);
+    const int RADIUS = 3;
+    bool near_picked = false;
+    for (int offset_y = -RADIUS; offset_y <= RADIUS; offset_y++)
+    {
+        for (int offset_x = -RADIUS; offset_x <= RADIUS; offset_x++)
+        {
+            int x = min(max(int(texel.x) + offset_x, 0), int(size.x) - 1);
+            int y = min(max(int(texel.y) + offset_y, 0), int(size.y) - 1);
+            if (load(ids, uint2(uint(x), uint(y))).r == picked_id)
+            {
+                near_picked = true;
+            }
+        }
+    }
+    if (!near_picked)
+    {
+        discard;
+    }
+    return float4(1.0, 0.8, 0.1, 1.0);
+}

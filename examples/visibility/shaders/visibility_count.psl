@@ -1,0 +1,30 @@
+// Count pass: every texel of the ID target adds one to its id's count. What an occlusion query answers - how much of
+// an object is seen - for every object at once and with no query: the counts are a storage buffer the frame's read
+// request brings back. The ID target is read as a storage texture (load by texel, no sampler); an id past the list
+// is no object's and is left uncounted, so a stray one shows as texels missing from the sum.
+uniform counting
+{
+    uint2 size;    // the ID target's texels
+    uint id_count; // the counts' length: ids 0 .. id_count - 1
+} @uniform(0);
+
+storage_texture2d_t<uint4> ids @storage_texture(0);
+readwrite_storage_buffer_t<uint> counts @storage_buffer(0);
+
+struct compute_input_t
+{
+    uint3 global_id @global_id;
+};
+
+void compute_main(compute_input_t input) @compute(8, 8, 1)
+{
+    if (input.global_id.x >= size.x || input.global_id.y >= size.y)
+    {
+        return;
+    }
+    uint id = load(ids, input.global_id.xy).x;
+    if (id < id_count)
+    {
+        atomic_add(counts[id], 1u);
+    }
+}

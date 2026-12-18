@@ -1,0 +1,52 @@
+sheet enemies
+- image: "../../../thirdparty/kenney/desert-shooter/PNG/Enemies/tilemap_packed.png"
+- size: 96, 96
+- pixel_scale: 1
+
+sprite scorpion_a
+- region: 0, 0, 24, 24
+
+sprite scorpion_b
+- region: 24, 0, 24, 24
+
+sprite flame_c
+- region: 48, 48, 24, 24
+
+sprite flame_dead
+- region: 72, 48, 24, 24
+
+sprite brute_a
+- region: 0, 72, 24, 24
+
+sprite brute_b
+- region: 24, 72, 24, 24
+
+sprite brute_c
+- region: 48, 72, 24, 24
+
+sprite brute_dead
+- region: 72, 72, 24, 24
+
+sprite scorpion_c
+- region: 48, 0, 24, 24
+
+sprite scorpion_dead
+- region: 72, 0, 24, 24
+
+sprite beetle_a
+- region: 0, 24, 24, 24
+
+sprite beetle_b
+- region: 24, 24, 24, 24
+
+sprite beetle_c
+- region: 48, 24, 24, 24
+
+sprite beetle_dead
+- region: 72, 24, 24, 24
+
+sprite flame_a
+- region: 0, 48, 24, 24
+
+sprite flame_b
+- region: 24, 48, 24, 24

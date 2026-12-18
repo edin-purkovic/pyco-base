@@ -1,0 +1,59 @@
+// Every sprite on the field is one instance of one quad: the record names the sheet cell, the
+// world position, the size, a tint and a rotation, and the vertex stage places the corner from
+// them. The camera is a pixel-space orthographic view: world units are source pixels, the zoom is
+// an integer so texels stay square, and y grows downward as the art is drawn.
+struct record_t
+{
+    float2 position; // world, the sprite's centre
+    float2 size;     // world
+    float4 uv;       // x, y, width, height in texture space
+    float4 tint;
+    float rotation;  // radians, clockwise
+    float padding_0;
+    float2 padding_1;
+};
+
+uniform view
+{
+    float2 camera;   // world position at the window's centre
+    float2 scale;    // clip units per world unit, y negated
+} @uniform(0);
+
+storage_buffer_t<record_t> records @storage_buffer(0);
+texture2d_t sheet @texture(0);
+sampler_t sheet_sampler @sampler(0);
+
+struct vertex_input_t
+{
+    float2 corner @location(0); // -0.5 .. 0.5
+    float2 uv @location(1);     // 0 .. 1
+    uint record @record_index;
+};
+
+struct vertex_output_t
+{
+    float4 position @position;
+    float2 uv;
+    float4 tint;
+};
+
+vertex_output_t vertex_main(vertex_input_t input)
+{
+    vertex_output_t output;
+    record_t record = records[input.record];
+    float2 local = input.corner * record.size;
+    float sine = sin(record.rotation);
+    float cosine = cos(record.rotation);
+    float2 turned = float2(local.x * cosine - local.y * sine, local.x * sine + local.y * cosine);
+    float2 world = record.position + turned;
+    output.position = float4((world - camera) * scale, 0.0, 1.0);
+    output.uv = record.uv.xy + input.uv * record.uv.zw;
+    output.tint = record.tint;
+    return output;
+}
+
+float4 fragment_main(vertex_output_t input) @target(0)
+{
+    float4 color = sample(sheet, sheet_sampler, input.uv);
+    return color * input.tint;
+}

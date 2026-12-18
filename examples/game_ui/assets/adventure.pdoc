@@ -1,0 +1,442 @@
+sheet adventure
+- image: "../../../thirdparty/kenney/ui-pack-adventure/Spritesheet/spritesheet-default.png"
+- size: 592, 600
+- pixel_scale: 1
+
+sprite banner_classic_curtain
+- region: 0, 64, 256, 64
+- slices: 44, 14, 44, 26
+
+sprite banner_hanging
+- region: 0, 0, 256, 64
+- slices: 24, 20, 24, 20
+
+sprite banner_modern
+- region: 0, 128, 256, 48
+- slices: 40, 14, 40, 14
+
+sprite button_brown
+- region: 144, 576, 48, 24
+- slices: 5, 5, 5, 5
+
+sprite button_brown_close
+- region: 96, 576, 48, 24
+
+sprite button_grey
+- region: 240, 576, 48, 24
+- slices: 5, 5, 5, 4
+
+sprite button_grey_close
+- region: 192, 576, 48, 24
+
+sprite button_red
+- region: 48, 576, 48, 24
+- slices: 5, 5, 5, 4
+
+sprite button_red_close
+- region: 0, 576, 48, 24
+
+sprite checkbox_beige_checked
+- region: 458, 576, 24, 24
+
+sprite checkbox_beige_cross
+- region: 482, 576, 24, 24
+
+sprite checkbox_beige_empty
+- region: 314, 576, 24, 24
+
+sprite checkbox_brown_checked
+- region: 338, 576, 24, 24
+
+sprite checkbox_brown_cross
+- region: 386, 576, 24, 24
+
+sprite checkbox_brown_empty
+- region: 362, 576, 24, 24
+
+sprite checkbox_grey_checked
+- region: 506, 576, 24, 24
+
+sprite checkbox_grey_cross
+- region: 410, 576, 24, 24
+
+sprite checkbox_grey_empty
+- region: 434, 576, 24, 24
+
+sprite hexagon_brown
+- region: 496, 512, 48, 64
+
+sprite hexagon_brown_dark
+- region: 496, 448, 48, 64
+
+sprite hexagon_damaged_brown
+- region: 448, 512, 48, 64
+
+sprite hexagon_damaged_brown_dark
+- region: 448, 448, 48, 64
+
+sprite hexagon_grey
+- region: 512, 64, 48, 64
+
+sprite hexagon_grey_dark
+- region: 512, 128, 48, 64
+
+sprite hexagon_grey_green
+- region: 512, 192, 48, 64
+
+sprite hexagon_grey_red
+- region: 512, 0, 48, 64
+
+sprite minimap_arrow_a
+- region: 64, 560, 16, 16
+
+sprite minimap_arrow_b
+- region: 48, 560, 16, 16
+
+sprite minimap_arrow_c
+- region: 576, 152, 12, 16
+
+sprite minimap_arrow_d
+- region: 560, 536, 16, 16
+
+sprite minimap_compass_future_e
+- region: 544, 364, 20, 22
+
+sprite minimap_compass_future_n
+- region: 544, 320, 20, 22
+
+sprite minimap_compass_future_s
+- region: 544, 342, 20, 22
+
+sprite minimap_compass_future_w
+- region: 544, 386, 20, 22
+
+sprite minimap_compass_toon_e
+- region: 576, 408, 16, 20
+
+sprite minimap_compass_toon_n
+- region: 530, 576, 20, 20
+
+sprite minimap_compass_toon_s
+- region: 544, 480, 16, 20
+
+sprite minimap_compass_toon_w
+- region: 288, 576, 26, 20
+
+sprite minimap_icon_exclamation_red
+- region: 576, 168, 8, 16
+
+sprite minimap_icon_exclamation_white
+- region: 576, 184, 8, 16
+
+sprite minimap_icon_exclamation_yellow
+- region: 576, 200, 8, 16
+
+sprite minimap_icon_jewel_red
+- region: 240, 560, 16, 16
+
+sprite minimap_icon_jewel_white
+- region: 0, 560, 16, 16
+
+sprite minimap_icon_jewel_yellow
+- region: 208, 560, 16, 16
+
+sprite minimap_icon_star_red
+- region: 566, 584, 16, 16
+
+sprite minimap_icon_star_white
+- region: 192, 560, 16, 16
+
+sprite minimap_icon_star_yellow
+- region: 16, 560, 16, 16
+
+sprite minimap_ring_brown
+- region: 128, 304, 128, 128
+
+sprite minimap_ring_brown_detail
+- region: 0, 176, 128, 128
+
+sprite minimap_ring_grey
+- region: 0, 432, 128, 128
+
+sprite minimap_ring_grey_detail
+- region: 0, 304, 128, 128
+
+sprite minimap_ring_white
+- region: 128, 176, 128, 128
+
+sprite panel_border_brown
+- region: 256, 512, 64, 64
+
+sprite panel_border_brown_detail
+- region: 192, 496, 64, 64
+
+sprite panel_border_grey
+- region: 320, 64, 64, 64
+- slices: 8, 8, 8, 8
+
+sprite panel_border_grey_detail
+- region: 320, 0, 64, 64
+- slices: 18, 18, 18, 18
+
+sprite panel_brown
+- region: 384, 64, 64, 64
+- slices: 8, 8, 8, 8
+
+sprite panel_brown_arrows
+- region: 128, 496, 64, 64
+
+sprite panel_brown_arrows_dark
+- region: 320, 192, 64, 64
+
+sprite panel_brown_arrows_dark_detail
+- region: 320, 128, 64, 64
+
+sprite panel_brown_arrows_detail
+- region: 320, 256, 64, 64
+
+sprite panel_brown_corners_a
+- region: 320, 320, 64, 64
+
+sprite panel_brown_corners_b
+- region: 320, 384, 64, 64
+
+sprite panel_brown_damaged
+- region: 448, 384, 64, 64
+
+sprite panel_brown_damaged_dark
+- region: 192, 432, 64, 64
+- slices: 20, 24, 18, 20
+
+sprite panel_brown_dark
+- region: 384, 0, 64, 64
+- slices: 6, 6, 6, 6
+
+sprite panel_brown_dark_corners_a
+- region: 128, 432, 64, 64
+- slices: 16, 16, 16, 16
+
+sprite panel_brown_dark_corners_b
+- region: 320, 512, 64, 64
+- slices: 22, 26, 20, 22
+
+sprite panel_grey
+- region: 448, 256, 64, 64
+- slices: 8, 8, 8, 8
+
+sprite panel_grey_blue
+- region: 384, 128, 64, 64
+- slices: 12, 12, 12, 12
+
+sprite panel_grey_bolts
+- region: 448, 0, 64, 64
+- slices: 12, 12, 12, 12
+
+sprite panel_grey_bolts_blue
+- region: 384, 192, 64, 64
+- slices: 18, 18, 18, 18
+
+sprite panel_grey_bolts_dark
+- region: 384, 256, 64, 64
+- slices: 14, 14, 14, 14
+
+sprite panel_grey_bolts_detail_a
+- region: 384, 320, 64, 64
+- slices: 18, 18, 18, 18
+
+sprite panel_grey_bolts_detail_b
+- region: 384, 384, 64, 64
+- slices: 16, 16, 16, 16
+
+sprite panel_grey_bolts_green
+- region: 384, 448, 64, 64
+- slices: 18, 18, 18, 18
+
+sprite panel_grey_bolts_red
+- region: 384, 512, 64, 64
+- slices: 18, 18, 18, 18
+
+sprite panel_grey_dark
+- region: 448, 64, 64, 64
+- slices: 6, 6, 6, 6
+
+sprite panel_grey_green
+- region: 448, 128, 64, 64
+- slices: 12, 12, 12, 12
+
+sprite panel_grey_red
+- region: 448, 192, 64, 64
+- slices: 12, 12, 12, 12
+
+sprite panel_grid_blueprint
+- region: 448, 320, 64, 64
+
+sprite panel_grid_paper
+- region: 320, 448, 64, 64
+
+sprite pattern_diagonal_grey_large
+- region: 544, 288, 32, 32
+- center: tile
+
+sprite pattern_diagonal_grey_small
+- region: 544, 256, 32, 32
+- center: tile
+
+sprite pattern_diagonal_red_large
+- region: 512, 416, 32, 32
+- center: tile
+
+sprite pattern_diagonal_red_small
+- region: 512, 384, 32, 32
+- center: tile
+
+sprite pattern_diagonal_transparent_large
+- region: 512, 352, 32, 32
+- center: tile
+
+sprite pattern_diagonal_transparent_small
+- region: 512, 320, 32, 32
+- center: tile
+
+sprite pattern_grid_blueprint
+- region: 512, 288, 32, 32
+- center: tile
+
+sprite pattern_grid_paper
+- region: 512, 256, 32, 32
+- center: tile
+
+sprite progress_blue
+- region: 560, 160, 16, 32
+- slices: 4, 7, 4, 7
+
+sprite progress_blue_border
+- region: 560, 192, 16, 32
+- slices: 4, 7, 4, 7
+
+sprite progress_blue_small
+- region: 112, 560, 16, 16
+
+sprite progress_blue_small_border
+- region: 128, 560, 16, 16
+
+sprite progress_green
+- region: 560, 96, 16, 32
+- slices: 4, 7, 4, 7
+
+sprite progress_green_border
+- region: 560, 128, 16, 32
+- slices: 4, 7, 4, 7
+
+sprite progress_green_small
+- region: 80, 560, 16, 16
+
+sprite progress_green_small_border
+- region: 96, 560, 16, 16
+
+sprite progress_red
+- region: 566, 552, 16, 32
+- slices: 4, 7, 4, 7
+
+sprite progress_red_border
+- region: 560, 64, 16, 32
+- slices: 4, 7, 4, 7
+
+sprite progress_red_small
+- region: 224, 560, 16, 16
+
+sprite progress_red_small_border
+- region: 32, 560, 16, 16
+
+sprite progress_transparent
+- region: 564, 352, 16, 32
+- slices: 4, 7, 4, 7
+
+sprite progress_transparent_small
+- region: 176, 560, 16, 16
+
+sprite progress_white
+- region: 560, 224, 16, 32
+- slices: 4, 7, 4, 7
+
+sprite progress_white_border
+- region: 564, 320, 16, 32
+- slices: 4, 7, 4, 7
+
+sprite progress_white_small
+- region: 144, 560, 16, 16
+
+sprite progress_white_small_border
+- region: 160, 560, 16, 16
+
+sprite round_brown
+- region: 256, 384, 64, 64
+
+sprite round_brown_dark
+- region: 256, 448, 64, 64
+
+sprite round_damaged_brown
+- region: 256, 256, 64, 64
+
+sprite round_damaged_brown_dark
+- region: 256, 320, 64, 64
+
+sprite round_grey
+- region: 256, 0, 64, 64
+
+sprite round_grey_dark
+- region: 256, 192, 64, 64
+
+sprite round_grey_detailed_green
+- region: 256, 128, 64, 64
+
+sprite round_grey_detailed_red
+- region: 256, 64, 64, 64
+
+sprite scrollbar_brown
+- region: 560, 472, 16, 64
+- slices: 0, 6, 0, 6
+
+sprite scrollbar_brown_small
+- region: 550, 564, 16, 24
+- slices: 0, 6, 0, 6
+
+sprite scrollbar_future_grey
+- region: 576, 0, 16, 64
+- slices: 0, 6, 0, 6
+
+sprite scrollbar_future_grey_small
+- region: 564, 384, 16, 24
+- slices: 0, 6, 0, 6
+
+sprite scrollbar_future_red
+- region: 544, 500, 16, 64
+- slices: 0, 6, 0, 6
+
+sprite scrollbar_future_red_small
+- region: 544, 432, 16, 24
+- slices: 0, 6, 0, 6
+
+sprite scrollbar_future_transparent
+- region: 560, 0, 16, 64
+- slices: 0, 7, 0, 6
+
+sprite scrollbar_future_transparent_small
+- region: 544, 456, 16, 24
+- slices: 0, 7, 0, 6
+
+sprite scrollbar_grey
+- region: 560, 408, 16, 64
+- slices: 0, 6, 0, 6
+
+sprite scrollbar_grey_small
+- region: 544, 408, 16, 24
+- slices: 0, 6, 0, 6
+
+sprite scrollbar_transparent
+- region: 576, 88, 16, 64
+- slices: 0, 5, 0, 4
+
+sprite scrollbar_transparent_small
+- region: 576, 64, 16, 24
+- slices: 0, 5, 0, 4

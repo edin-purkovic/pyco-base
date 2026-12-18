@@ -1,0 +1,79 @@
+# The built-in icon set compiled into libpyco-base.a - the glyphs pyco base's own chrome needs,
+# plus a small general set an app can draw from without baking anything of its own.
+#
+# One name per line, resolved against thirdparty/tabler-icons-main/icons/outline. To
+# regenerate the committed header after changing this list:
+#
+#     cmake --build --preset debug --target pyco-builtin-icons
+#
+# It is a manual target on purpose: pyco-svgc links pyco-svg which links pyco base, so
+# pyco base cannot run it during its own build without a dependency cycle. The generated
+# header is committed for the same reason the converted fonts are.
+
+# chrome primitives - the components cannot render without these
+chevron-down
+chevron-right
+chevron-left
+chevron-up
+x
+check
+minus
+plus
+dots-vertical
+grip-vertical
+
+# status
+alert-triangle
+alert-circle
+info-circle
+question-mark
+help-circle
+
+# actions
+pencil
+trash
+refresh
+search
+filter
+settings
+cut
+copy
+clipboard
+arrow-back-up
+
+# state toggles - each is a pair, because a toggle that cannot draw its other
+# half is half an icon (the property grid's reset is arrow-back-up above)
+lock
+lock-open
+pin
+pinned-off
+
+# drag and drop - what the core's drag image says a drop will do: `plus` (above) for a copy,
+# this for a link, nothing for a move
+link
+
+# content and data
+calendar
+clock
+file
+folder
+folder-open
+square
+
+# messaging
+message-circle
+send-2
+paperclip
+
+# transport and debugging - play / pause / stop double as run / pause / stop in a debugger,
+# which is how an editor uses them and what keeps the count down
+player-play
+player-pause
+player-stop
+player-skip-back
+player-skip-forward
+player-record
+step-into
+step-out
+arrow-forward-up
+bug

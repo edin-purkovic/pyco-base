@@ -1,0 +1,41 @@
+# tests/ui/assets/diagram_blueprint.pdoc - a Blueprint graph's look - a slate ground
+# ruled in two weights, translucent rounded nodes whose header is a wash of the node's kind (the app's
+# accent, a gradient), pins inside the border drawn as their kind's figure (hollow, then filled - the
+# app's word), curves. Named styles and nothing else: the diagram_blueprint_page loads it.
+
+style "diagram.ground"
+- fill: "#24272cff"
+- border: "#15171aff"
+
+style "diagram.ground.minor"
+- border: "#2c3036ff"
+
+style "diagram.node"
+- fill: "#0d0e10e0"
+- border: "#000000ff"
+- border_width: 1
+- corner_radius: 7
+- shadow: 12, 0, 4, 0, "#000000aa"
+
+style "diagram.node hovered"
+- border: "#ffffff55"
+
+style "diagram.header"
+- fill: "#3a3f47ff"
+- text: "#ffffffff"
+
+style "diagram.port"
+- fill: "#c8c8c8ff"
+- border: "#00000000"
+- border_width: 0
+
+style "diagram.wire"
+- border: "#c8c8c8ff"
+- border_width: 2.5
+
+style "diagram.selection"
+- border: "#f5a623ff"
+- border_width: 2
+
+style "diagram.label"
+- text: "#d8d8d8ff"

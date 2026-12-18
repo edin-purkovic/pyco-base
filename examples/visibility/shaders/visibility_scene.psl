@@ -1,0 +1,34 @@
+// Scene pass: one lit box per draw, its color from per-draw uniforms - what the window shows.
+uniform object
+{
+    float4x4 model_view_projection;
+    float4x4 model;
+    float4 base_color;
+    float3 light_direction;
+} @uniform(0);
+
+struct vertex_input_t
+{
+    float3 position @location(0);
+    float3 normal @location(1);
+};
+
+struct vertex_output_t
+{
+    float4 position @position;
+    float3 normal;
+};
+
+vertex_output_t vertex_main(vertex_input_t input)
+{
+    vertex_output_t output;
+    output.position = model_view_projection * float4(input.position, 1.0);
+    output.normal = normalize((model * float4(input.normal, 0.0)).xyz);
+    return output;
+}
+
+float4 fragment_main(vertex_output_t input) @target(0)
+{
+    float diffuse = saturate(dot(normalize(input.normal), normalize(light_direction)));
+    return float4(base_color.rgb * (0.3 + 0.7 * diffuse), 1.0);
+}

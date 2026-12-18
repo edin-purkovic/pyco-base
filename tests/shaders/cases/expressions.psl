@@ -1,0 +1,77 @@
+// Operator coverage: precedence, matrices, swizzles, loops, ternary, constructors.
+uniform transforms
+{
+    float4x4 model;
+    float4x4 view;
+    float4 rows[4];
+} @uniform(0);
+
+struct vertex_input_t
+{
+    float3 position @location(0);
+    int3 packed @location(1);
+};
+
+struct vertex_output_t
+{
+    float4 position @position;
+    float3 normal;
+    float weight;
+};
+
+struct light_t
+{
+    float3 direction;
+    float intensity;
+};
+
+float3 rotate(float3 vector, float angle)
+{
+    float c = cos(angle);
+    float s = sin(angle);
+    float3x3 rotation = float3x3(float3(c, 0.0, -s), float3(0.0, 1.0, 0.0), float3(s, 0.0, c));
+    return rotation * vector;
+}
+
+void accumulate(inout float total, float amount)
+{
+    total += amount;
+}
+
+vertex_output_t vertex_main(vertex_input_t input)
+{
+    vertex_output_t output;
+    float4x4 model_view = view * model;
+    float4 world = model_view * float4(input.position, 1.0);
+    output.position = world;
+    output.normal = normalize(rotate(input.position, 0.5) * 2.0 - float3(1.0, 1.0, 1.0));
+    float total = 0.0;
+    for (int index = 0; index < 4; index++)
+    {
+        if (index == 2)
+            continue;
+        accumulate(total, rows[index].x * float(index));
+    }
+    int counter = 0;
+    while (counter < 3)
+    {
+        counter++;
+        if (counter > 10)
+            break;
+    }
+    light_t light = {float3(0.0, 1.0, 0.0), 2.0};
+    float4x4 matrix_copy = model;
+    float3 column = matrix_copy[1].xyz;
+    float element = model[2][3];
+    float chosen = total > 1.0 ? total : -total;
+    float precedence = (total + 1.0) * 2.0 - total / 4.0;
+    float mixed = float(input.packed.x) + float(input.packed.y >> 1) + float(-input.packed.z);
+    output.weight = chosen + precedence + mixed + column.y + element + light.intensity * dot(light.direction, output.normal) + (counter == 3 ? 1.0 : 0.0);
+    output.weight += 2.0 * (all(input.packed == int3(1, 2, 3)) ? 1.0 : 0.0) + radians(90.0) + degrees(PI_HALF()) + sign(-1.0);
+    return output;
+}
+
+float PI_HALF()
+{
+    return 1.5707963;
+}

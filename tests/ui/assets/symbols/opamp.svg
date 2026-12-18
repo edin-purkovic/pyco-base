@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 80" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
+  <polygon points="30,5 30,75 120,40"/>
+  <line x1="0" y1="20" x2="30" y2="20"/>
+  <line x1="0" y1="60" x2="30" y2="60"/>
+  <line x1="120" y1="40" x2="140" y2="40"/>
+  <line x1="38" y1="20" x2="50" y2="20"/>
+  <line x1="38" y1="60" x2="50" y2="60"/>
+  <line x1="44" y1="54" x2="44" y2="66"/>
+</svg>

@@ -1,0 +1,42 @@
+// The selftest's witness: every instance's id (its record + 1) into an r32u target, the nearest kept - a texel with a
+// box's id is a texel of that box the eye sees.
+uniform witness
+{
+    float4x4 view_projection;
+} @uniform(0);
+
+struct instance_t
+{
+    float4x4 model;
+    float4 color;
+    float4 center;
+    float4 half_extent;
+};
+
+storage_buffer_t<instance_t> instances @storage_buffer(0);
+
+struct vertex_input_t
+{
+    float3 position @location(0);
+    float3 normal @location(1);
+    uint record @record_index;
+};
+
+struct vertex_output_t
+{
+    float4 position @position;
+    uint id;
+};
+
+vertex_output_t vertex_main(vertex_input_t input)
+{
+    vertex_output_t output;
+    output.position = view_projection * (instances[input.record].model * float4(input.position, 1.0));
+    output.id = input.record + 1u;
+    return output;
+}
+
+uint4 fragment_main(vertex_output_t input) @target(0)
+{
+    return uint4(input.id, 0u, 0u, 1u);
+}

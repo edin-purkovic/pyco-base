@@ -1,0 +1,46 @@
+# tests/ui/assets/diagram_substance.pdoc - a material graph's look, in the manner of
+# Substance Designer - a dark ground ruled in grey, dark nodes under a header strip the node's kind
+# colors (the app's accent, over this file's), ports on the border in their kind's color (the app's
+# word, over this file's), curves. Named styles and nothing else: the diagram_substance_page loads it.
+
+style "diagram.ground"
+- fill: "#262626ff"
+- border: "#3a3a3aff"
+
+style "diagram.ground.minor"
+- border: "#2e2e2eff"
+
+style "diagram.node"
+- fill: "#333333ff"
+- border: "#161616ff"
+- border_width: 1
+- corner_radius: 3
+- shadow: 8, 0, 3, 0, "#00000099"
+
+style "diagram.node hovered"
+- border: "#5c5c5cff"
+
+style "diagram.header"
+- fill: "#454545ff"
+- text: "#ecececff"
+
+style "diagram.port"
+- fill: "#9c9c9cff"
+- border: "#161616ff"
+- border_width: 1
+
+style "diagram.wire"
+- border: "#8a8a8aff"
+- border_width: 2
+
+style "diagram.selection"
+- border: "#f29b30ff"
+- border_width: 2
+
+style "diagram.frame"
+- fill: "#ffffff0a"
+- border: "#ffffff24"
+- text: "#b8b8b8ff"
+
+style "diagram.joint"
+- fill: "#8a8a8aff"

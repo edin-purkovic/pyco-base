@@ -1,0 +1,5 @@
+// expect: read-write storage resources are only available in compute shaders
+// stage: fragment
+readwrite_storage_buffer_t<float4> data @storage_buffer(0);
+struct o_t { float4 position @position; };
+float4 fragment_main(o_t input) @target(0) { return data[0]; }

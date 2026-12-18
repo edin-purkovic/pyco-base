@@ -1,0 +1,51 @@
+// Three cubes, three texture types: a 2D array (uv + animated layer), a cube map (the
+// surface normal as the direction) and a 3D texture (uv + animated depth plane).
+uniform view
+{
+    float4x4 model_view_projection;
+    float4x4 model;
+    float layer; // 2D array: layers are discrete, so the shader floors it
+    float slice; // 3D: depth coordinate 0..1, filtered between planes
+    uint mode;   // 0 array, 1 cube, 2 volume
+} @uniform(0);
+
+texture2d_array_t atlas @texture(0);
+texturecube_t sky @texture(1);
+texture3d_t volume @texture(2);
+sampler_t trilinear @sampler(0);
+
+struct vertex_input_t
+{
+    float3 position @location(0);
+    float3 normal @location(1);
+    float2 uv @location(2);
+};
+
+struct vertex_output_t
+{
+    float4 position @position;
+    float3 normal;
+    float2 uv;
+};
+
+vertex_output_t vertex_main(vertex_input_t input)
+{
+    vertex_output_t output;
+    output.position = model_view_projection * float4(input.position, 1.0);
+    output.normal = normalize((model * float4(input.normal, 0.0)).xyz);
+    output.uv = input.uv;
+    return output;
+}
+
+float4 fragment_main(vertex_output_t input) @target(0)
+{
+    float4 color;
+    if (mode == 0u)
+        color = sample(atlas, trilinear, float3(input.uv, floor(layer)));
+    else if (mode == 1u)
+        color = sample(sky, trilinear, input.normal);
+    else
+        color = sample(volume, trilinear, float3(input.uv, slice));
+    float light = 0.55 + 0.45 * max(dot(input.normal, normalize(float3(-0.4, 1.0, -0.6))), 0.0);
+    return float4(color.rgb * light, 1.0);
+}

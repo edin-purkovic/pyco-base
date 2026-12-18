@@ -1,0 +1,72 @@
+// Sampling beyond sample / sample_level: an explicit level bias (fragment only), explicit
+// gradients (any stage; float2 for 2D and arrays, float3 for cube maps and volumes) and
+// gather (the 2x2 footprint's component, any stage, not for 3D) on color and depth textures.
+uniform scene
+{
+    float4x4 model_view_projection;
+    float bias;
+    float layer;
+} @uniform(0);
+
+texture2d_t albedo @texture(0);
+texture2d_array_t atlas @texture(1);
+texturecube_t environment @texture(2);
+texture3d_t volume @texture(3);
+depth_texture2d_t shadow_map @texture(4);
+depth_texturecube_t point_shadow @texture(5);
+sampler_t trilinear @sampler(0);
+
+struct vertex_input_t
+{
+    float3 position @location(0);
+    float3 normal @location(1);
+    float2 uv @location(2);
+};
+
+struct vertex_output_t
+{
+    float4 position @position;
+    float3 normal;
+    float2 uv;
+    float4 corners;
+};
+
+vertex_output_t vertex_main(vertex_input_t input)
+{
+    vertex_output_t output;
+    output.position = model_view_projection * float4(input.position, 1.0);
+    output.normal = input.normal;
+    output.uv = input.uv;
+    // no derivatives in the vertex stage: gradients are given, gather needs none
+    float2 texel = float2(1.0 / 256.0, 0.0);
+    float4 base = sample_grad(albedo, trilinear, input.uv, texel, texel.yx);
+    float4 sky = sample_grad(environment, trilinear, input.normal, float3(0.01, 0.0, 0.0), float3(0.0, 0.01, 0.0));
+    float4 reds = gather(albedo, trilinear, input.uv);
+    float4 depths = gather(shadow_map, trilinear, input.uv);
+    output.corners = reds * base.a + depths * sky.a;
+    return output;
+}
+
+float4 fragment_main(vertex_output_t input) @target(0)
+{
+    float4 base = sample_bias(albedo, trilinear, input.uv, bias);
+    float4 detail = sample_bias(atlas, trilinear, float3(input.uv, layer), -1.0);
+    float sheen = sample_bias(environment, trilinear, input.normal, bias).g;
+    float fog = sample_bias(volume, trilinear, float3(input.uv, 0.5), 0.0).r;
+    float near = sample_bias(shadow_map, trilinear, input.uv, 0.0);
+    float2 dx = ddx(input.uv);
+    float2 dy = ddy(input.uv);
+    float4 sharp = sample_grad(albedo, trilinear, input.uv, dx * 0.5, dy * 0.5);
+    float4 slab = sample_grad(atlas, trilinear, float3(input.uv, layer), dx, dy);
+    float density = sample_grad(volume, trilinear, float3(input.uv, 0.5), float3(dx, 0.0), float3(dy, 0.0)).r;
+    float occluder = sample_grad(point_shadow, trilinear, input.normal, float3(0.0, 0.0, 0.0), float3(0.0, 0.0, 0.0));
+    float4 greens = gather(albedo, trilinear, input.uv, 1);
+    float4 alphas = gather(atlas, trilinear, float3(input.uv, layer), 3);
+    float4 blues = gather(environment, trilinear, input.normal, 2);
+    float4 depths = gather(shadow_map, trilinear, input.uv, 0);
+    float4 cube_depths = gather(point_shadow, trilinear, input.normal);
+    // percentage-closer filtering by hand: the four depths against one reference
+    float lit = dot(step(float4(near), depths), float4(0.25)) + dot(cube_depths, float4(0.0)) + occluder * 0.0;
+    float3 color = lerp(base.rgb, detail.rgb, 0.5) * sheen + sharp.rgb * slab.a + greens.xyz * alphas.w + blues.x;
+    return float4(lerp(color, float3(0.5, 0.6, 0.7), fog + density) * (0.2 + 0.8 * lit), 1.0) + input.corners * 0.0;
+}

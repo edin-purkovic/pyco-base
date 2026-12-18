@@ -1,0 +1,30 @@
+// The smallest useful shader: one uniform matrix, position + color in, color out.
+uniform uniforms
+{
+    float4x4 model_view_projection;
+} @uniform(0);
+
+struct vertex_input_t
+{
+    float3 position @location(0);
+    float3 color @location(1);
+};
+
+struct vertex_output_t
+{
+    float4 position @position;
+    float3 color;
+};
+
+vertex_output_t vertex_main(vertex_input_t input)
+{
+    vertex_output_t output;
+    output.position = model_view_projection * float4(input.position, 1.0);
+    output.color = input.color;
+    return output;
+}
+
+float4 fragment_main(vertex_output_t input) @target(0)
+{
+    return float4(input.color, 1.0);
+}

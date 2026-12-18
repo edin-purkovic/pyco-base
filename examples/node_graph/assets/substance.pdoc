@@ -1,0 +1,62 @@
+# examples/node_graph/assets/substance.pdoc - node_graph's look: a material graph in the
+# manner of Substance Designer, in the theme's own colors, so it follows every preset. A recessed ground ruled in
+# the theme's border, raised nodes under a header strip the node's kind colors (the app's accent, over this
+# file's), ports on the border in their kind's color (the app's word, over this file's), curves, and the selection
+# in the accent. Named styles and nothing else, loaded with ui::styles_load; every color a `token` of the `theme`
+# record but the shadow, which a style file says as a color.
+
+style "diagram.ground"
+- fill: token, background_recessed
+- border: token, border
+
+style "diagram.ground.minor"
+- border: token, border, 0.5
+
+style "diagram.node"
+- fill: token, background_raised
+- border: token, chrome_border
+- border_width: 1
+- corner_radius: 3
+- shadow: 10, 0, 4, 0, "#00000066"
+
+style "diagram.node hovered"
+- border: token, text_muted
+
+# the header's text is left to the view: `text_on_accent` over a kind's color, the theme's text over none
+style "diagram.header"
+- fill: token, surface
+
+style "diagram.port"
+- fill: token, text_muted
+- border: token, background_raised
+- border_width: 1
+
+style "diagram.port hovered"
+- border: token, text
+- border_width: 2
+
+style "diagram.wire"
+- border: token, text_muted
+- border_width: 2
+
+style "diagram.joint"
+- fill: token, text_muted
+
+style "diagram.selection"
+- border: token, accent
+- border_width: 2
+
+style "diagram.frame"
+- fill: token, text, 0.04
+- border: token, text, 0.14
+- text: token, text_muted
+
+style "diagram.frame hovered"
+- border: token, accent
+
+style "diagram.overview"
+- fill: token, background_raised, 0.93
+- border: token, border
+
+style "diagram.separation"
+- border: token, accent

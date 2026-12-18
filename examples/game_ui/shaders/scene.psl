@@ -1,0 +1,34 @@
+// The game under the UI: one uniform matrix, position + color in, color out. The same shape
+// `examples/minimal` uses, because what this example is about is the interface drawn over a scene
+// and not the scene - a field of spinning cubes is enough to prove the UI is composited over
+// something that moves, on a multisample window with a depth buffer.
+uniform uniforms
+{
+    float4x4 model_view_projection;
+    float4 tint;
+} @uniform(0);
+
+struct vertex_input_t
+{
+    float3 position @location(0);
+    float3 color @location(1);
+};
+
+struct vertex_output_t
+{
+    float4 position @position;
+    float3 color;
+};
+
+vertex_output_t vertex_main(vertex_input_t input)
+{
+    vertex_output_t output;
+    output.position = model_view_projection * float4(input.position, 1.0);
+    output.color = input.color * tint.rgb;
+    return output;
+}
+
+float4 fragment_main(vertex_output_t input) @target(0)
+{
+    return float4(input.color, 1.0);
+}

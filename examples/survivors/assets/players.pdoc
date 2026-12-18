@@ -1,0 +1,52 @@
+sheet players
+- image: "../../../thirdparty/kenney/desert-shooter/PNG/Players/tilemap_packed.png"
+- size: 96, 96
+- pixel_scale: 1
+
+sprite player_idle
+- region: 0, 0, 24, 24
+
+sprite player_walk_a
+- region: 24, 0, 24, 24
+
+sprite players_10
+- region: 48, 48, 24, 24
+
+sprite players_11
+- region: 72, 48, 24, 24
+
+sprite players_12
+- region: 0, 72, 24, 24
+
+sprite players_13
+- region: 24, 72, 24, 24
+
+sprite players_14
+- region: 48, 72, 24, 24
+
+sprite players_15
+- region: 72, 72, 24, 24
+
+sprite player_walk_b
+- region: 48, 0, 24, 24
+
+sprite player_dead
+- region: 72, 0, 24, 24
+
+sprite players_4
+- region: 0, 24, 24, 24
+
+sprite players_5
+- region: 24, 24, 24, 24
+
+sprite players_6
+- region: 48, 24, 24, 24
+
+sprite players_7
+- region: 72, 24, 24, 24
+
+sprite players_8
+- region: 0, 48, 24, 24
+
+sprite players_9
+- region: 24, 48, 24, 24

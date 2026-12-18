@@ -1,0 +1,25 @@
+// Multiple render targets, a fragment shader without inputs, defines.
+#define BRIGHTNESS 2.0
+#ifndef FLIP
+#define FLIP 0
+#endif
+
+struct fragment_output_t
+{
+    float4 color @target(0);
+    float2 velocity @target(1);
+    uint4 id @target(2); // an integer target (r32u and friends)
+};
+
+fragment_output_t fragment_main()
+{
+    fragment_output_t output = {};
+#if FLIP
+    output.color = float4(0.0, 0.0, 1.0, 1.0) * BRIGHTNESS;
+#else
+    output.color = float4(1.0, 0.0, 0.0, 1.0) * BRIGHTNESS;
+#endif
+    output.velocity = float2(0.0, 0.0);
+    output.id = uint4(7u, 0u, 0u, 1u);
+    return output;
+}

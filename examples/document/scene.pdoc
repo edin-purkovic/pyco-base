@@ -1,0 +1,43 @@
+# scene.pdoc - one record per thing; nesting is by reference, never by indentation
+scene main
+- version: 3
+- ambient: 0.1, 0.1, 0.12
+
+node root
+- static: true
+
+node light_01
+- parent: root
+- components: point_light, modifier   # bare words: references and names
+- position: 1.0, 2.0, 0.5
+- color: 1, 0.9, 0.8, 1
+- label: "Key light"                  # quoted: text, may contain , and #
+
+node camera
+- parent: root
+- position: 0, 1.5, -6
+- look_at: root
+
+material wood
+- albedo: wood_albedo                 # a child struct is another record
+
+texture wood_albedo
+- path: "textures/wood.png"
+- tiling: 2, 2
+
+mesh quad
+- material: wood
+- vertices:                           # a block: one vertex per row, position then texcoord
+| 0, 0, 0,  0, 0
+| 1, 0, 0,  1, 0
+| 1, 1, 0,  1, 1
+| 0, 1, 0,  0, 1
+- indices:
+| 0, 1, 2,  0, 2, 3
+
+entry "John Smith"
+- jwt: "ABC.CDEFG.HJK"
+- born: 1984
+- photo:
+| iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAA
+| AABJRU5ErkJggg==

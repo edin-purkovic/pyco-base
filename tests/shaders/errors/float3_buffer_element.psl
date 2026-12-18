@@ -1,0 +1,5 @@
+// expect: cannot be a storage buffer element
+// stage: compute
+readwrite_storage_buffer_t<float3> data @storage_buffer(0);
+struct c_t { uint3 id @global_id; };
+void compute_main(c_t input) @compute(8, 1, 1) { data[input.id.x] = float3(1.0, 0.0, 0.0); }

@@ -1,0 +1,5 @@
+// expect: atomic_add(...) needs an int or uint element of a readwrite_storage_buffer_t or a shared variable as its target
+// stage: compute
+storage_buffer_t<uint> values @storage_buffer(0);
+struct i_t { uint3 global_id @global_id; };
+void compute_main(i_t input) @compute(64, 1, 1) { uint local = 0u; atomic_add(local, values[input.global_id.x]); }

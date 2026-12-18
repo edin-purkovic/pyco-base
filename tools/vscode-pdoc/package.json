@@ -1,0 +1,36 @@
+{
+    "name": "pyco-pdoc",
+    "displayName": "pyco base document (.pdoc)",
+    "description": "Syntax highlighting for pyco base's .pdoc text format: records, attributes, blocks, comments.",
+    "version": "0.1.0",
+    "publisher": "pyco",
+    "license": "MIT",
+    "engines": {
+        "vscode": "^1.80.0"
+    },
+    "categories": [
+        "Programming Languages"
+    ],
+    "contributes": {
+        "languages": [
+            {
+                "id": "pdoc",
+                "aliases": [
+                    "pyco base document",
+                    "pdoc"
+                ],
+                "extensions": [
+                    ".pdoc"
+                ],
+                "configuration": "./language-configuration.json"
+            }
+        ],
+        "grammars": [
+            {
+                "language": "pdoc",
+                "scopeName": "source.pdoc",
+                "path": "./syntaxes/pdoc.tmLanguage.json"
+            }
+        ]
+    }
+}

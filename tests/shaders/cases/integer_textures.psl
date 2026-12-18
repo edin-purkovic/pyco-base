@@ -1,0 +1,54 @@
+// Integer-typed sampled textures: texture2d_t<uint4> / <int4> (bare texture2d_t is
+// texture2d_t<float4>), read one texel at a time with load(texture, texel [, level]) -
+// filtering integer texels is refused - and measured with texture_size. Float sampled
+// textures gain the same load.
+uniform lookup
+{
+    float4x4 transform;
+    uint level;
+    uint layer;
+} @uniform(0);
+
+texture2d_t<uint4> ids @texture(0);
+texture2d_t<int4> offsets @texture(1);
+texture2d_array_t<uint4> pages @texture(2);
+texture3d_t<int4> field @texture(3);
+texture2d_t<float4> albedo @texture(4); // the explicit spelling of plain texture2d_t
+sampler_t linear_sampler @sampler(4);
+
+struct vertex_input_t
+{
+    float3 position @location(0);
+    float2 uv @location(1);
+};
+
+struct vertex_output_t
+{
+    float4 position @position;
+    float2 uv;
+};
+
+vertex_output_t vertex_main(vertex_input_t input)
+{
+    vertex_output_t output;
+    // load works in any stage: no derivatives, no sampler
+    int4 nudge = load(offsets, uint2(0u, 0u));
+    output.position = transform * float4(input.position + float3(float(nudge.x), float(nudge.y), 0.0), 1.0);
+    output.uv = input.uv;
+    return output;
+}
+
+float4 fragment_main(vertex_output_t input) @target(0)
+{
+    uint2 size = texture_size(ids);
+    uint2 texel = uint2(uint(input.uv.x * float(size.x)), uint(input.uv.y * float(size.y)));
+    uint4 id = load(ids, texel);
+    uint4 top = load(ids, uint2(0u, 0u), level);      // an explicit mip level
+    uint4 page = load(pages, uint3(texel, layer), level);
+    int4 cell = load(field, uint3(texel, 1u));
+    float4 base = sample(albedo, linear_sampler, input.uv);
+    float4 mask = load(albedo, texel);                // float textures load too
+    uint3 pages_size = texture_size(pages);
+    float tint = float(id.r + top.g + page.b) / 255.0 + float(cell.a) + float(pages_size.z) * 0.125;
+    return base * mask * tint;
+}

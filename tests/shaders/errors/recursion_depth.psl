@@ -1,0 +1,12 @@
+// expect: nested too deeply
+// Recursive descent has no bound of its own. Before MAXIMUM_NESTING_DEPTH this ran the stack
+// out and crashed the compiler with no diagnostic - at ~16000 on the main thread, far lower
+// on a jobs worker, which is where shaders::compile runs on the hot-reload path.
+struct o_t { float4 position @position; };
+o_t vertex_main()
+{
+    o_t output;
+    float x = ((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((1.0))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
+    output.position = float4(x, 0.0, 0.0, 1.0);
+    return output;
+}

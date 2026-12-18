@@ -1,0 +1,80 @@
+// Texture sampling, a helper function that reaches resources through a call,
+// intrinsics with scalar splats, discard, front facing, integer varyings.
+uniform camera
+{
+    float4x4 view_projection;
+    float3 eye;
+    float time;
+} @uniform(0);
+
+uniform material
+{
+    float4 tint;
+    float2 uv_scale;
+    float alpha_cutoff;
+    int flags;
+} @uniform(1);
+
+texture2d_t albedo @texture(0);
+sampler_t linear_sampler @sampler(0);
+
+const float PI = 3.14159265;
+const float2 OFFSETS[2] = {float2(0.0, 0.5), float2(0.5, 0.0)};
+
+struct vertex_input_t
+{
+    float3 position @location(0);
+    float2 uv @location(1);
+    uint vertex_id @vertex_id;
+};
+
+struct vertex_output_t
+{
+    float4 position @position;
+    float2 uv;
+    uint id;
+};
+
+struct fragment_input_t
+{
+    float4 position @position;
+    float2 uv;
+    uint id;
+    bool front @front_facing;
+};
+
+float4 shade(float2 uv, float fade)
+{
+    float4 base = sample(albedo, linear_sampler, uv * uv_scale);
+    return lerp(base, tint, fade) * saturate(fade + 0.25);
+}
+
+float wave(float x)
+{
+    return sin(x * PI + time) * 0.5 + 0.5;
+}
+
+vertex_output_t vertex_main(vertex_input_t input)
+{
+    vertex_output_t output = {};
+    float3 world = input.position + float3(0.0, wave(input.position.x), 0.0);
+    output.position = view_projection * float4(world, 1.0);
+    output.uv = input.uv + OFFSETS[input.vertex_id % 2u];
+    output.id = input.vertex_id;
+    return output;
+}
+
+float4 fragment_main(fragment_input_t input) @target(0)
+{
+    float fade = clamp(input.position.x / 640.0, 0.0, 1.0);
+    float4 color = shade(input.uv, fade);
+    if (color.a < alpha_cutoff)
+        discard;
+    if (!input.front)
+        color.rgb *= 0.5;
+    if ((flags & 1) != 0)
+        color.rgb = float3(1.0) - color.rgb;
+    uint2 size = texture_size(albedo);
+    color.r += float(size.x) * 0.0;
+    return color;
+}

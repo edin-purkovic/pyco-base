@@ -1,0 +1,91 @@
+# scene_schema.pdoc - what scene.pdoc may contain. The same schema built from code is
+# schema_add_type / schema_add_field; schema_load reads this, schema_save writes it.
+type scene
+- name: required
+field version
+- type: scene
+- kind: int32
+field ambient
+- type: scene
+- kind: vector3
+- default: 0, 0, 0
+
+type node
+- name: required
+field parent
+- type: node
+- kind: reference
+- reference: node
+- optional: true
+field components
+- type: node
+- kind: identifier
+- list: true
+- optional: true
+field position
+- type: node
+- kind: vector3
+- default: 0, 0, 0
+field color
+- type: node
+- kind: color
+- optional: true
+field label
+- type: node
+- kind: text
+- optional: true
+field static
+- type: node
+- kind: boolean
+- default: false
+field look_at
+- type: node
+- kind: reference
+- reference: node
+- optional: true
+
+type material
+- name: required
+field albedo
+- type: material
+- kind: reference
+- reference: texture
+
+type texture
+- name: required
+field path
+- type: texture
+- kind: text
+field tiling
+- type: texture
+- kind: vector2
+- default: 1, 1
+
+type mesh
+- name: required
+field material
+- type: mesh
+- kind: reference
+- reference: material
+field vertices
+- type: mesh
+- kind: float32
+- list: true
+field indices
+- type: mesh
+- kind: uint32
+- list: true
+
+type entry
+- name: required
+field jwt
+- type: entry
+- kind: text
+field born
+- type: entry
+- kind: int32
+- optional: true
+field photo
+- type: entry
+- kind: bytes
+- optional: true

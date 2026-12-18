@@ -1,0 +1,5 @@
+// expect: @vertex_id / @instance_id / @record_index must be a uint
+// stage: vertex
+struct i_t { float3 position @location(0); float record @record_index; };
+struct o_t { float4 position @position; };
+o_t vertex_main(i_t input) { o_t o; o.position = float4(input.position, input.record); return o; }

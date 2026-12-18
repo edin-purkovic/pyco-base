@@ -1,0 +1,45 @@
+# examples/flowchart/assets/flowchart.pdoc - flowchart's look: a flowchart in the theme's own
+# colors, so it follows every preset. A plain ground, the window's own; the shapes on the raised background with
+# the theme's border round them, stronger under the pointer - a decision's and a terminator's fill the app's accent;
+# ways in and out that draw nothing until a connection would take them; the wires and their arrows in the theme's
+# quieter ink, the branches' words beside them the same; the selection in the accent. Named styles and nothing else,
+# loaded with ui::styles_load; every color a `token` of the `theme` record.
+
+style "diagram.ground"
+- fill: token, background
+- border: token, border
+
+style "diagram.shape"
+- fill: token, background_raised
+- border: token, border
+- border_width: 1
+
+style "diagram.shape hovered"
+- border: token, text_muted
+
+# at rest a way in or out is its shape's outline: a width, and no paint
+style "diagram.pin"
+- border_width: 2
+
+style "diagram.pin hovered"
+- border: token, accent
+- border_width: 2
+
+style "diagram.wire"
+- border: token, text_muted
+- border_width: 1.5
+
+style "diagram.selection"
+- border: token, accent
+- border_width: 2
+
+style "diagram.overview"
+- fill: token, background_raised, 0.93
+- border: token, border
+
+style "diagram.separation"
+- border: token, accent
+
+# the app's own: a decision's branch, "Yes" or "No", beside its wire
+style "flowchart.branch"
+- text: token, text_muted

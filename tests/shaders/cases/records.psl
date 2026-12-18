@@ -1,0 +1,48 @@
+// Per-draw records: the vertex stage names its record with @record_index (a per-instance
+// attribute pyco base feeds from first_instance) and reads it from a storage buffer; the
+// instanced form adds @instance_id, zero-based within the draw on every backend.
+struct record_t
+{
+    float4x4 model;
+    float4 color;
+};
+
+uniform scene
+{
+    float4x4 view_projection;
+} @uniform(0);
+
+storage_buffer_t<record_t> records @storage_buffer(0);
+
+struct vertex_input_t
+{
+    float3 position @location(0);
+    float3 normal @location(1);
+    uint record @record_index;
+    uint instance @instance_id;
+};
+
+struct vertex_output_t
+{
+    float4 position @position;
+    float3 normal;
+    float4 color;
+    uint record;
+};
+
+vertex_output_t vertex_main(vertex_input_t input)
+{
+    vertex_output_t output;
+    record_t record = records[input.record];
+    output.position = view_projection * record.model * float4(input.position, 1.0);
+    output.normal = (record.model * float4(input.normal, 0.0)).xyz;
+    output.color = record.color * (1.0 - 0.1 * float(input.instance));
+    output.record = input.record;
+    return output;
+}
+
+float4 fragment_main(vertex_output_t input) @target(0)
+{
+    float light = 0.3 + 0.7 * max(dot(normalize(input.normal), float3(0.3, 0.8, -0.5)), 0.0);
+    return float4(input.color.rgb * light, input.color.a) + float(input.record) * 0.0;
+}

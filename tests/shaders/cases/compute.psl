@@ -1,0 +1,58 @@
+// Compute: read-only and read-write storage buffers and textures, shared memory,
+// barrier, uniforms, helpers reaching resources, all system values.
+uniform simulation
+{
+    float delta_time;
+    uint particle_count;
+} @uniform(0);
+
+struct particle_t
+{
+    float4 position;
+    float4 velocity;
+};
+
+storage_buffer_t<particle_t> particles_in @storage_buffer(0);
+readwrite_storage_buffer_t<particle_t> particles_out @storage_buffer(0);
+storage_buffer_t<float4> forces @storage_buffer(1);
+storage_texture2d_t<float4> heightmap @storage_texture(0);
+readwrite_storage_texture2d_t<float4> output @storage_texture(0);
+texture2d_t noise @texture(0);
+sampler_t noise_sampler @sampler(0);
+
+shared float4 sums[64];
+
+struct compute_input_t
+{
+    uint3 global_id @global_id;
+    uint3 local_id @local_id;
+    uint3 group_id @group_id;
+    uint local_index @local_index;
+};
+
+float4 sample_height(uint2 texel)
+{
+    return load(heightmap, texel) + sample_level(noise, noise_sampler, float2(texel) * 0.01, 0.0);
+}
+
+void integrate(readwrite_storage_buffer_t<particle_t> target, uint index, float4 force)
+{
+    particle_t particle = particles_in[index];
+    particle.velocity += force * delta_time;
+    particle.position += particle.velocity * delta_time;
+    target[index] = particle;
+}
+
+void compute_main(compute_input_t input) @compute(64, 1, 1)
+{
+    uint index = input.global_id.x;
+    sums[input.local_index] = index < particle_count ? forces[index] : float4(0.0, 0.0, 0.0, 0.0);
+    barrier();
+    float4 total = float4(0.0, 0.0, 0.0, 0.0);
+    for (uint other = 0u; other < 64u; other++)
+        total += sums[other];
+    if (index >= particle_count)
+        return;
+    integrate(particles_out, index, forces[index] + sample_height(uint2(index, input.group_id.y)));
+    store(output, uint2(input.local_id.x, 0u), total * 0.01);
+}

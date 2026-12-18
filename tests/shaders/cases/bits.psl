@@ -1,0 +1,65 @@
+// Bit operations, packing and the maths with out-arguments, on scalars and vectors: the
+// backends differ in spelling (popcount / countbits), in zero handling (clz / firstbithigh),
+// in what exists (Metal packs, HLSL has f32tof16 only) and in signatures (frexp's exponent).
+struct record_t
+{
+    uint4 bits;
+    uint4 packed;
+    float4 values;
+    int4 exponents;
+};
+
+storage_buffer_t<record_t> input @storage_buffer(0);
+readwrite_storage_buffer_t<record_t> output @storage_buffer(0);
+
+struct compute_input_t
+{
+    uint3 global_id @global_id;
+};
+
+uint mix_bits(uint value)
+{
+    uint high = firstbithigh(value);
+    uint low = firstbitlow(value);
+    return countbits(value) + reversebits(value) + (high == 0xffffffffu ? 0u : high - low);
+}
+
+void compute_main(compute_input_t input_values) @compute(64, 1, 1)
+{
+    uint index = input_values.global_id.x;
+    record_t record = input[index];
+    record_t result;
+    result.bits = countbits(record.bits) + reversebits(record.bits) + firstbithigh(record.bits) + firstbitlow(record.bits);
+    result.bits.x = mix_bits(record.bits.x);
+    result.bits.y = firstbithigh(record.bits.yz).x + firstbitlow(record.bits.yz).y;
+    // pack, unpack and back
+    uint4 halves = f32tof16(record.values);
+    float4 restored = f16tof32(halves);
+    uint two_halves = pack_half2x16(record.values.xy);
+    uint four_unorm = pack_unorm4x8(record.values);
+    uint four_snorm = pack_snorm4x8(record.values);
+    uint two_unorm = pack_unorm2x16(record.values.zw);
+    uint two_snorm = pack_snorm2x16(record.values.zw);
+    result.packed = uint4(two_halves, four_unorm, four_snorm, two_unorm + two_snorm + halves.x);
+    float4 unpacked = unpack_unorm4x8(four_unorm) + unpack_snorm4x8(four_snorm) + restored;
+    float2 pairs = unpack_half2x16(two_halves) + unpack_unorm2x16(two_unorm) + unpack_snorm2x16(two_snorm);
+    // maths with out-arguments: the vector and the scalar forms
+    int4 exponents = int4(0, 0, 0, 0);
+    float4 mantissas = frexp(record.values, exponents);
+    int exponent = 0;
+    float mantissa = frexp(record.values.x, exponent);
+    float4 integers = float4(0.0, 0.0, 0.0, 0.0);
+    float4 fractions = modf(record.values, integers);
+    float integer_part = 0.0;
+    float fraction = modf(record.values.y, integer_part);
+    float4 sines = float4(0.0, 0.0, 0.0, 0.0);
+    float4 cosines = float4(0.0, 0.0, 0.0, 0.0);
+    sincos(record.values, sines, cosines);
+    float sine = 0.0;
+    float cosine = 0.0;
+    sincos(record.values.z, sine, cosine);
+    float4 scaled = ldexp(mantissas, exponents) + ldexp(record.values, 2) + ldexp(fractions, int4(1, 2, 3, 4));
+    result.values = unpacked + float4(pairs, mantissa, fraction) + integers + sines * cosines + scaled + float(exponent) + integer_part + sine + cosine;
+    result.exponents = exponents;
+    output[index] = result;
+}

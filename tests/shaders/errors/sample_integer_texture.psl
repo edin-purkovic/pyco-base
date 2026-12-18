@@ -1,0 +1,6 @@
+// expect: cannot filter 'texture2d_t<uint4>'
+// stage: fragment
+texture2d_t<uint4> ids @texture(0);
+sampler_t s @sampler(0);
+struct o_t { float4 position @position; float2 uv; };
+float4 fragment_main(o_t input) @target(0) { return float4(sample(ids, s, input.uv)); }

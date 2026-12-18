@@ -1,0 +1,95 @@
+// The cull: each box's bounds projected, the pyramid level its screen size picks (so the rectangle spans at most two
+// texels a side there), the farthest depth of those texels against the box's nearest - nearer, or reaching behind the
+// eye, and it is drawn. It writes the box's indirect_indexed_draw_t record (five uints: the index count, an instance
+// count of 1 or 0, the first index, the vertex offset, first_instance = the box's index, read as @record_index) and
+// counts what it drew.
+uniform culling
+{
+    float4x4 view_projection;
+    uint object_count;
+    uint levels;      // the pyramid's
+    uint level0_size; // its level 0's texels a side
+    uint enabled;     // 0: every box drawn
+    uint index_count; // the box's
+} @uniform(0);
+
+struct instance_t
+{
+    float4x4 model;
+    float4 color;
+    float4 center;
+    float4 half_extent;
+};
+
+texture2d_t<float4> pyramid @texture(0);
+storage_buffer_t<instance_t> instances @storage_buffer(0);
+readwrite_storage_buffer_t<uint> draws @storage_buffer(0); // indirect_indexed_draw_t records, five uints each
+readwrite_storage_buffer_t<uint> drawn @storage_buffer(1);
+
+struct compute_input_t
+{
+    uint3 global_id @global_id;
+};
+
+bool hidden(instance_t instance)
+{
+    float2 low = float2(1.0e30, 1.0e30);
+    float2 high = float2(-1.0e30, -1.0e30);
+    float nearest = 1.0;
+    for (uint corner = 0u; corner < 8u; corner++)
+    {
+        float3 side = float3((corner & 1u) != 0u ? 1.0 : -1.0, (corner & 2u) != 0u ? 1.0 : -1.0, (corner & 4u) != 0u ? 1.0 : -1.0);
+        float4 clip = view_projection * float4(instance.center.xyz + side * instance.half_extent.xyz, 1.0);
+        if (clip.w <= 0.0001)
+        {
+            return false; // it reaches behind the eye
+        }
+        float3 ndc = clip.xyz / clip.w;
+        float2 texel = float2(ndc.x * 0.5 + 0.5, 0.5 - ndc.y * 0.5) * float(level0_size);
+        low = min(low, texel);
+        high = max(high, texel);
+        nearest = min(nearest, ndc.z);
+    }
+    float last = float(level0_size - 1u);
+    low = clamp(low, float2(0.0, 0.0), float2(last, last));
+    high = clamp(high, float2(0.0, 0.0), float2(last, last));
+    float extent = max(high.x - low.x, high.y - low.y);
+    uint level = 0u;
+    while (level + 1u < levels && float(1u << level) < extent)
+    {
+        level++;
+    }
+    uint first_x = uint(low.x) >> level;
+    uint first_y = uint(low.y) >> level;
+    uint last_x = uint(high.x) >> level;
+    uint last_y = uint(high.y) >> level;
+    float farthest = 0.0;
+    for (uint y = first_y; y <= last_y; y++)
+    {
+        for (uint x = first_x; x <= last_x; x++)
+        {
+            farthest = max(farthest, load(pyramid, uint2(x, y), level).x);
+        }
+    }
+    return nearest > farthest;
+}
+
+void compute_main(compute_input_t input) @compute(64, 1, 1)
+{
+    uint index = input.global_id.x;
+    if (index >= object_count)
+    {
+        return;
+    }
+    bool visible = enabled == 0u || !hidden(instances[index]);
+    uint base = index * 5u;
+    draws[base] = index_count;
+    draws[base + 1u] = visible ? 1u : 0u;
+    draws[base + 2u] = 0u;
+    draws[base + 3u] = 0u;
+    draws[base + 4u] = index;
+    if (visible)
+    {
+        atomic_add(drawn[0], 1u);
+    }
+}

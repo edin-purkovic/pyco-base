@@ -1,0 +1,8 @@
+# parent_unsigned.ignore - the parent's own unsigned wraps by design, given beside pyco base's list by
+# pyco_sanitizer_ignore: nothing of pyco base's list is copied here. A function by its mangled name, as clang matches
+# it.
+
+[unsigned-integer-overflow]
+
+# tests/core/wraps.cpp: the probe's `listed` shape - the same wrap as `unsigned`'s, named here and so not reported
+fun:_Z18parent_wrap_listedj

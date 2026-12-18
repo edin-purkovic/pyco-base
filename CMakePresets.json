@@ -1,0 +1,71 @@
+{
+  "version": 6,
+  "cmakeMinimumRequired": { "major": 3, "minor": 25, "patch": 0 },
+  "configurePresets": [
+    {
+      "name": "debug",
+      "displayName": "Debug",
+      "generator": "Unix Makefiles",
+      "binaryDir": "${sourceDir}/build/debug",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug", "PYCO_WARNINGS_AS_ERRORS": "ON" }
+    },
+    {
+      "name": "release",
+      "displayName": "Release",
+      "generator": "Unix Makefiles",
+      "binaryDir": "${sourceDir}/build/release",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release", "PYCO_WARNINGS_AS_ERRORS": "ON" }
+    },
+    {
+      "name": "dist",
+      "displayName": "Dist (Release, stripped, debug info kept aside)",
+      "generator": "Unix Makefiles",
+      "binaryDir": "${sourceDir}/build/dist",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "PYCO_WARNINGS_AS_ERRORS": "ON",
+        "PYCO_STRIP": "ON",
+        "CMAKE_C_FLAGS_RELEASE": "-O3 -g -DNDEBUG",
+        "CMAKE_CXX_FLAGS_RELEASE": "-O3 -g -DNDEBUG",
+        "CMAKE_OBJC_FLAGS_RELEASE": "-O3 -g -DNDEBUG"
+      }
+    },
+    {
+      "name": "nographics",
+      "displayName": "Debug without the graphics module (PYCO_GRAPHICS=OFF)",
+      "generator": "Unix Makefiles",
+      "binaryDir": "${sourceDir}/build/nographics",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug", "PYCO_GRAPHICS": "OFF", "PYCO_WARNINGS_AS_ERRORS": "ON" }
+    },
+    {
+      "name": "tsan",
+      "displayName": "ThreadSanitizer (Debug at -O1, SDL too, with the pyco-tsan-probe canary)",
+      "generator": "Unix Makefiles",
+      "binaryDir": "${sourceDir}/build/tsan",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug", "PYCO_THREAD_SANITIZER": "ON", "PYCO_WARNINGS_AS_ERRORS": "ON" }
+    },
+    {
+      "name": "asan",
+      "displayName": "AddressSanitizer and UndefinedBehaviorSanitizer (Debug at -O1, SDL too, arenas poisoned, with the pyco-asan-probe canary)",
+      "generator": "Unix Makefiles",
+      "binaryDir": "${sourceDir}/build/asan",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug", "PYCO_ADDRESS_SANITIZER": "ON", "PYCO_WARNINGS_AS_ERRORS": "ON" }
+    },
+    {
+      "name": "asan-listing",
+      "displayName": "AddressSanitizer's listing build: every report goes on, for one run's whole list (never a verdict)",
+      "generator": "Unix Makefiles",
+      "binaryDir": "${sourceDir}/build/asan-listing",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug", "PYCO_ADDRESS_SANITIZER": "ON", "PYCO_ADDRESS_SANITIZER_LISTING": "ON", "PYCO_WARNINGS_AS_ERRORS": "ON" }
+    }
+  ],
+  "buildPresets": [
+    { "name": "debug", "configurePreset": "debug", "jobs": 8 },
+    { "name": "release", "configurePreset": "release", "jobs": 8 },
+    { "name": "dist", "configurePreset": "dist", "jobs": 8 },
+    { "name": "nographics", "configurePreset": "nographics", "jobs": 8 },
+    { "name": "tsan", "configurePreset": "tsan", "jobs": 8 },
+    { "name": "asan", "configurePreset": "asan", "jobs": 8 },
+    { "name": "asan-listing", "configurePreset": "asan-listing", "jobs": 8 }
+  ]
+}

@@ -1,0 +1,6 @@
+// expect: gather(...) reads a 2x2 footprint of a 2D texture, array or cube map, not of a 3D texture
+// stage: fragment
+texture3d_t volume @texture(0);
+sampler_t s @sampler(0);
+struct o_t { float4 position @position; float2 uv; };
+float4 fragment_main(o_t input) @target(0) { return gather(volume, s, float3(input.uv, 0.5)); }

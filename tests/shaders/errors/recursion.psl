@@ -1,0 +1,4 @@
+// expect: is recursive
+struct o_t { float4 position @position; };
+float loop(float x) { return x > 0.0 ? loop(x - 1.0) : 0.0; }
+o_t vertex_main() { o_t o; o.position = float4(loop(1.0), 0.0, 0.0, 1.0); return o; }

@@ -1,0 +1,5 @@
+// expect: @record_index is used twice
+// stage: vertex
+struct i_t { float3 position @location(0); uint record @record_index; uint other @record_index; };
+struct o_t { float4 position @position; };
+o_t vertex_main(i_t input) { o_t o; o.position = float4(input.position, float(input.record + input.other)); return o; }

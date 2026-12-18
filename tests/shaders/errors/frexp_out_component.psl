@@ -1,0 +1,5 @@
+// expect: argument 2 of frexp(...) receives the exponent and needs an assignable 'int' variable (not a vector component)
+// stage: vertex
+struct i_t { float2 uv @location(0); };
+struct o_t { float4 position @position; };
+o_t vertex_main(i_t input) { o_t o; int2 exponents = int2(0, 0); float m = frexp(input.uv.x, exponents.x); o.position = float4(m, 0.0, 0.0, 1.0); return o; }

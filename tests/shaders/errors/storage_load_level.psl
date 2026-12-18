@@ -1,0 +1,5 @@
+// expect: a storage texture binds one mip level
+// stage: fragment
+storage_texture2d_t<float4> heights @storage_texture(0);
+struct o_t { float4 position @position; float2 uv; };
+float4 fragment_main(o_t input) @target(0) { return load(heights, uint2(0u, 0u), 0u); }

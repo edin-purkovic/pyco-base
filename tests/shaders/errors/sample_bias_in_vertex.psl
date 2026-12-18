@@ -1,0 +1,7 @@
+// expect: sample_bias(...) (a level bias needs the implicit derivatives) is only available in fragment shaders
+// stage: vertex
+texture2d_t albedo @texture(0);
+sampler_t s @sampler(0);
+struct i_t { float2 uv @location(0); };
+struct o_t { float4 position @position; float4 color; };
+o_t vertex_main(i_t input) { o_t o; o.position = float4(input.uv, 0.0, 1.0); o.color = sample_bias(albedo, s, input.uv, 1.0); return o; }

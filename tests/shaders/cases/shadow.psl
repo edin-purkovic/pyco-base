@@ -1,0 +1,56 @@
+// Shadow mapping: a depth texture sampled with a compare sampler (sample_compare), read
+// as a plain float (sample / sample_level), and measured (texture_size) next to a color
+// texture - in the fragment stage and, level 0 only, in the vertex stage.
+uniform scene
+{
+    float4x4 model_view_projection;
+    float4x4 light_view_projection;
+    float bias;
+} @uniform(0);
+
+depth_texture2d_t shadow_map @texture(0);
+compare_sampler_t shadow_sampler @sampler(0); // bound to a sampler with compare_t::less_equal
+texture2d_t albedo @texture(1);
+sampler_t albedo_sampler @sampler(1); // also reads the depth texture as plain values
+
+struct vertex_input_t
+{
+    float3 position @location(0);
+    float2 uv @location(1);
+};
+
+struct vertex_output_t
+{
+    float4 position @position;
+    float2 uv;
+    float3 light_space;
+    float vertex_shadow;
+};
+
+float shadow_factor(float3 light_space)
+{
+    float2 uv = float2(light_space.x * 0.5 + 0.5, 0.5 - light_space.y * 0.5);
+    return sample_compare(shadow_map, shadow_sampler, uv, light_space.z - bias);
+}
+
+vertex_output_t vertex_main(vertex_input_t input)
+{
+    vertex_output_t output;
+    output.position = model_view_projection * float4(input.position, 1.0);
+    float4 light_clip = light_view_projection * float4(input.position, 1.0);
+    output.light_space = light_clip.xyz / light_clip.w;
+    output.uv = input.uv;
+    output.vertex_shadow = shadow_factor(output.light_space); // level 0 outside the fragment stage
+    return output;
+}
+
+float4 fragment_main(vertex_output_t input) @target(0)
+{
+    float lit = shadow_factor(input.light_space);
+    float stored_depth = sample(shadow_map, albedo_sampler, input.uv);
+    float nearest_depth = sample_level(shadow_map, albedo_sampler, input.uv, 0.0);
+    uint2 size = texture_size(shadow_map);
+    float4 color = sample(albedo, albedo_sampler, input.uv);
+    float texel = 1.0 / float(size.x);
+    return float4(color.rgb * (0.3 + 0.7 * lit * input.vertex_shadow), stored_depth - nearest_depth + texel);
+}

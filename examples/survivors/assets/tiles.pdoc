@@ -1,0 +1,706 @@
+sheet tiles
+- image: "../../../thirdparty/kenney/desert-shooter/PNG/Tiles/tilemap_packed.png"
+- size: 288, 208
+- pixel_scale: 1
+
+sprite tiles_0
+- region: 0, 0, 16, 16
+
+sprite tiles_1
+- region: 16, 0, 16, 16
+
+sprite tiles_10
+- region: 160, 0, 16, 16
+
+sprite tiles_100
+- region: 160, 80, 16, 16
+
+sprite tiles_101
+- region: 176, 80, 16, 16
+
+sprite tiles_102
+- region: 192, 80, 16, 16
+
+sprite tiles_103
+- region: 208, 80, 16, 16
+
+sprite tiles_104
+- region: 224, 80, 16, 16
+
+sprite tiles_105
+- region: 240, 80, 16, 16
+
+sprite tiles_106
+- region: 256, 80, 16, 16
+
+sprite tiles_107
+- region: 272, 80, 16, 16
+
+sprite tiles_108
+- region: 0, 96, 16, 16
+
+sprite tiles_109
+- region: 16, 96, 16, 16
+
+sprite tiles_11
+- region: 176, 0, 16, 16
+
+sprite tiles_110
+- region: 32, 96, 16, 16
+
+sprite tiles_111
+- region: 48, 96, 16, 16
+
+sprite tiles_112
+- region: 64, 96, 16, 16
+
+sprite tiles_113
+- region: 80, 96, 16, 16
+
+sprite tiles_114
+- region: 96, 96, 16, 16
+
+sprite tiles_115
+- region: 112, 96, 16, 16
+
+sprite tiles_116
+- region: 128, 96, 16, 16
+
+sprite tiles_117
+- region: 144, 96, 16, 16
+
+sprite tiles_118
+- region: 160, 96, 16, 16
+
+sprite tiles_119
+- region: 176, 96, 16, 16
+
+sprite tiles_12
+- region: 192, 0, 16, 16
+
+sprite tiles_120
+- region: 192, 96, 16, 16
+
+sprite tiles_121
+- region: 208, 96, 16, 16
+
+sprite tiles_122
+- region: 224, 96, 16, 16
+
+sprite tiles_123
+- region: 240, 96, 16, 16
+
+sprite tiles_124
+- region: 256, 96, 16, 16
+
+sprite tiles_125
+- region: 272, 96, 16, 16
+
+sprite tiles_126
+- region: 0, 112, 16, 16
+
+sprite tiles_127
+- region: 16, 112, 16, 16
+
+sprite tiles_128
+- region: 32, 112, 16, 16
+
+sprite tiles_129
+- region: 48, 112, 16, 16
+
+sprite tiles_13
+- region: 208, 0, 16, 16
+
+sprite tiles_130
+- region: 64, 112, 16, 16
+
+sprite tiles_131
+- region: 80, 112, 16, 16
+
+sprite tiles_132
+- region: 96, 112, 16, 16
+
+sprite tiles_133
+- region: 112, 112, 16, 16
+
+sprite tiles_134
+- region: 128, 112, 16, 16
+
+sprite tiles_135
+- region: 144, 112, 16, 16
+
+sprite tiles_136
+- region: 160, 112, 16, 16
+
+sprite tiles_137
+- region: 176, 112, 16, 16
+
+sprite tiles_138
+- region: 192, 112, 16, 16
+
+sprite tiles_139
+- region: 208, 112, 16, 16
+
+sprite tiles_14
+- region: 224, 0, 16, 16
+
+sprite tiles_140
+- region: 224, 112, 16, 16
+
+sprite tiles_141
+- region: 240, 112, 16, 16
+
+sprite tiles_142
+- region: 256, 112, 16, 16
+
+sprite tiles_143
+- region: 272, 112, 16, 16
+
+sprite tiles_144
+- region: 0, 128, 16, 16
+
+sprite tiles_145
+- region: 16, 128, 16, 16
+
+sprite tiles_146
+- region: 32, 128, 16, 16
+
+sprite tiles_147
+- region: 48, 128, 16, 16
+
+sprite tiles_148
+- region: 64, 128, 16, 16
+
+sprite tiles_149
+- region: 80, 128, 16, 16
+
+sprite tiles_15
+- region: 240, 0, 16, 16
+
+sprite tiles_150
+- region: 96, 128, 16, 16
+
+sprite tiles_151
+- region: 112, 128, 16, 16
+
+sprite tiles_152
+- region: 128, 128, 16, 16
+
+sprite tiles_153
+- region: 144, 128, 16, 16
+
+sprite tiles_154
+- region: 160, 128, 16, 16
+
+sprite tiles_155
+- region: 176, 128, 16, 16
+
+sprite tiles_156
+- region: 192, 128, 16, 16
+
+sprite tiles_157
+- region: 208, 128, 16, 16
+
+sprite tiles_158
+- region: 224, 128, 16, 16
+
+sprite tiles_159
+- region: 240, 128, 16, 16
+
+sprite tiles_16
+- region: 256, 0, 16, 16
+
+sprite tiles_160
+- region: 256, 128, 16, 16
+
+sprite tiles_161
+- region: 272, 128, 16, 16
+
+sprite tiles_162
+- region: 0, 144, 16, 16
+
+sprite tiles_163
+- region: 16, 144, 16, 16
+
+sprite tiles_164
+- region: 32, 144, 16, 16
+
+sprite tiles_165
+- region: 48, 144, 16, 16
+
+sprite tiles_166
+- region: 64, 144, 16, 16
+
+sprite tiles_167
+- region: 80, 144, 16, 16
+
+sprite tiles_168
+- region: 96, 144, 16, 16
+
+sprite tiles_169
+- region: 112, 144, 16, 16
+
+sprite tiles_17
+- region: 272, 0, 16, 16
+
+sprite tiles_170
+- region: 128, 144, 16, 16
+
+sprite tiles_171
+- region: 144, 144, 16, 16
+
+sprite tiles_172
+- region: 160, 144, 16, 16
+
+sprite sand
+- region: 176, 144, 16, 16
+
+sprite tiles_174
+- region: 192, 144, 16, 16
+
+sprite sand_speckled
+- region: 208, 144, 16, 16
+
+sprite tiles_176
+- region: 224, 144, 16, 16
+
+sprite tiles_177
+- region: 240, 144, 16, 16
+
+sprite tiles_178
+- region: 256, 144, 16, 16
+
+sprite tiles_179
+- region: 272, 144, 16, 16
+
+sprite tiles_18
+- region: 0, 16, 16, 16
+
+sprite tiles_180
+- region: 0, 160, 16, 16
+
+sprite tiles_181
+- region: 16, 160, 16, 16
+
+sprite tiles_182
+- region: 32, 160, 16, 16
+
+sprite tiles_183
+- region: 48, 160, 16, 16
+
+sprite tiles_184
+- region: 64, 160, 16, 16
+
+sprite tiles_185
+- region: 80, 160, 16, 16
+
+sprite tiles_186
+- region: 96, 160, 16, 16
+
+sprite tiles_187
+- region: 112, 160, 16, 16
+
+sprite tiles_188
+- region: 128, 160, 16, 16
+
+sprite tiles_189
+- region: 144, 160, 16, 16
+
+sprite tiles_19
+- region: 16, 16, 16, 16
+
+sprite tiles_190
+- region: 160, 160, 16, 16
+
+sprite tiles_191
+- region: 176, 160, 16, 16
+
+sprite tiles_192
+- region: 192, 160, 16, 16
+
+sprite sand_dots
+- region: 208, 160, 16, 16
+
+sprite tiles_194
+- region: 224, 160, 16, 16
+
+sprite tiles_195
+- region: 240, 160, 16, 16
+
+sprite tiles_196
+- region: 256, 160, 16, 16
+
+sprite tiles_197
+- region: 272, 160, 16, 16
+
+sprite tiles_198
+- region: 0, 176, 16, 16
+
+sprite tiles_199
+- region: 16, 176, 16, 16
+
+sprite tiles_2
+- region: 32, 0, 16, 16
+
+sprite tiles_20
+- region: 32, 16, 16, 16
+
+sprite tiles_200
+- region: 32, 176, 16, 16
+
+sprite tiles_201
+- region: 48, 176, 16, 16
+
+sprite tiles_202
+- region: 64, 176, 16, 16
+
+sprite tiles_203
+- region: 80, 176, 16, 16
+
+sprite tiles_204
+- region: 96, 176, 16, 16
+
+sprite tiles_205
+- region: 112, 176, 16, 16
+
+sprite tiles_206
+- region: 128, 176, 16, 16
+
+sprite tiles_207
+- region: 144, 176, 16, 16
+
+sprite tiles_208
+- region: 160, 176, 16, 16
+
+sprite tiles_209
+- region: 176, 176, 16, 16
+
+sprite tiles_21
+- region: 48, 16, 16, 16
+
+sprite tiles_210
+- region: 192, 176, 16, 16
+
+sprite tiles_211
+- region: 208, 176, 16, 16
+
+sprite tiles_212
+- region: 224, 176, 16, 16
+
+sprite tiles_213
+- region: 240, 176, 16, 16
+
+sprite tiles_214
+- region: 256, 176, 16, 16
+
+sprite tiles_215
+- region: 272, 176, 16, 16
+
+sprite tiles_216
+- region: 0, 192, 16, 16
+
+sprite tiles_217
+- region: 16, 192, 16, 16
+
+sprite tiles_218
+- region: 32, 192, 16, 16
+
+sprite tiles_219
+- region: 48, 192, 16, 16
+
+sprite tiles_22
+- region: 64, 16, 16, 16
+
+sprite crate
+- region: 64, 192, 16, 16
+
+sprite tiles_221
+- region: 80, 192, 16, 16
+
+sprite tiles_222
+- region: 96, 192, 16, 16
+
+sprite tiles_223
+- region: 112, 192, 16, 16
+
+sprite tiles_224
+- region: 128, 192, 16, 16
+
+sprite coin
+- region: 144, 192, 16, 16
+
+sprite tiles_226
+- region: 160, 192, 16, 16
+
+sprite tiles_227
+- region: 176, 192, 16, 16
+
+sprite tiles_228
+- region: 192, 192, 16, 16
+
+sprite tiles_229
+- region: 208, 192, 16, 16
+
+sprite tiles_23
+- region: 80, 16, 16, 16
+
+sprite tiles_230
+- region: 224, 192, 16, 16
+
+sprite tiles_231
+- region: 240, 192, 16, 16
+
+sprite tiles_232
+- region: 256, 192, 16, 16
+
+sprite tiles_233
+- region: 272, 192, 16, 16
+
+sprite tiles_24
+- region: 96, 16, 16, 16
+
+sprite tiles_25
+- region: 112, 16, 16, 16
+
+sprite tiles_26
+- region: 128, 16, 16, 16
+
+sprite tiles_27
+- region: 144, 16, 16, 16
+
+sprite tiles_28
+- region: 160, 16, 16, 16
+
+sprite tiles_29
+- region: 176, 16, 16, 16
+
+sprite tiles_3
+- region: 48, 0, 16, 16
+
+sprite tiles_30
+- region: 192, 16, 16, 16
+
+sprite tiles_31
+- region: 208, 16, 16, 16
+
+sprite tiles_32
+- region: 224, 16, 16, 16
+
+sprite tiles_33
+- region: 240, 16, 16, 16
+
+sprite tiles_34
+- region: 256, 16, 16, 16
+
+sprite tiles_35
+- region: 272, 16, 16, 16
+
+sprite tiles_36
+- region: 0, 32, 16, 16
+
+sprite tiles_37
+- region: 16, 32, 16, 16
+
+sprite tiles_38
+- region: 32, 32, 16, 16
+
+sprite tiles_39
+- region: 48, 32, 16, 16
+
+sprite tiles_4
+- region: 64, 0, 16, 16
+
+sprite tiles_40
+- region: 64, 32, 16, 16
+
+sprite tiles_41
+- region: 80, 32, 16, 16
+
+sprite tiles_42
+- region: 96, 32, 16, 16
+
+sprite tiles_43
+- region: 112, 32, 16, 16
+
+sprite shrub
+- region: 128, 32, 16, 16
+
+sprite tiles_45
+- region: 144, 32, 16, 16
+
+sprite tiles_46
+- region: 160, 32, 16, 16
+
+sprite tiles_47
+- region: 176, 32, 16, 16
+
+sprite tiles_48
+- region: 192, 32, 16, 16
+
+sprite tiles_49
+- region: 208, 32, 16, 16
+
+sprite tiles_5
+- region: 80, 0, 16, 16
+
+sprite tiles_50
+- region: 224, 32, 16, 16
+
+sprite tiles_51
+- region: 240, 32, 16, 16
+
+sprite tiles_52
+- region: 256, 32, 16, 16
+
+sprite tiles_53
+- region: 272, 32, 16, 16
+
+sprite tiles_54
+- region: 0, 48, 16, 16
+
+sprite tiles_55
+- region: 16, 48, 16, 16
+
+sprite tiles_56
+- region: 32, 48, 16, 16
+
+sprite tiles_57
+- region: 48, 48, 16, 16
+
+sprite tiles_58
+- region: 64, 48, 16, 16
+
+sprite tiles_59
+- region: 80, 48, 16, 16
+
+sprite tiles_6
+- region: 96, 0, 16, 16
+
+sprite tiles_60
+- region: 96, 48, 16, 16
+
+sprite tiles_61
+- region: 112, 48, 16, 16
+
+sprite tree
+- region: 128, 48, 16, 16
+
+sprite cactus
+- region: 144, 48, 16, 16
+
+sprite tiles_64
+- region: 160, 48, 16, 16
+
+sprite tiles_65
+- region: 176, 48, 16, 16
+
+sprite mound
+- region: 192, 48, 16, 16
+
+sprite tiles_67
+- region: 208, 48, 16, 16
+
+sprite tiles_68
+- region: 224, 48, 16, 16
+
+sprite tiles_69
+- region: 240, 48, 16, 16
+
+sprite tiles_7
+- region: 112, 0, 16, 16
+
+sprite tiles_70
+- region: 256, 48, 16, 16
+
+sprite tiles_71
+- region: 272, 48, 16, 16
+
+sprite tiles_72
+- region: 0, 64, 16, 16
+
+sprite tiles_73
+- region: 16, 64, 16, 16
+
+sprite tiles_74
+- region: 32, 64, 16, 16
+
+sprite tiles_75
+- region: 48, 64, 16, 16
+
+sprite tiles_76
+- region: 64, 64, 16, 16
+
+sprite tiles_77
+- region: 80, 64, 16, 16
+
+sprite tiles_78
+- region: 96, 64, 16, 16
+
+sprite tiles_79
+- region: 112, 64, 16, 16
+
+sprite tiles_8
+- region: 128, 0, 16, 16
+
+sprite tiles_80
+- region: 128, 64, 16, 16
+
+sprite cactus_small
+- region: 144, 64, 16, 16
+
+sprite tiles_82
+- region: 160, 64, 16, 16
+
+sprite stone
+- region: 176, 64, 16, 16
+
+sprite tiles_84
+- region: 192, 64, 16, 16
+
+sprite tiles_85
+- region: 208, 64, 16, 16
+
+sprite tiles_86
+- region: 224, 64, 16, 16
+
+sprite tiles_87
+- region: 240, 64, 16, 16
+
+sprite tiles_88
+- region: 256, 64, 16, 16
+
+sprite tiles_89
+- region: 272, 64, 16, 16
+
+sprite tiles_9
+- region: 144, 0, 16, 16
+
+sprite tiles_90
+- region: 0, 80, 16, 16
+
+sprite tiles_91
+- region: 16, 80, 16, 16
+
+sprite tiles_92
+- region: 32, 80, 16, 16
+
+sprite tiles_93
+- region: 48, 80, 16, 16
+
+sprite tiles_94
+- region: 64, 80, 16, 16
+
+sprite tiles_95
+- region: 80, 80, 16, 16
+
+sprite tiles_96
+- region: 96, 80, 16, 16
+
+sprite tiles_97
+- region: 112, 80, 16, 16
+
+sprite tiles_98
+- region: 128, 80, 16, 16
+
+sprite tiles_99
+- region: 144, 80, 16, 16

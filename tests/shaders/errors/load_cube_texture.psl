@@ -1,0 +1,5 @@
+// expect: load(...) cannot read a cube map
+// stage: fragment
+texturecube_t sky @texture(0);
+struct o_t { float4 position @position; float2 uv; };
+float4 fragment_main(o_t input) @target(0) { return load(sky, uint3(0u, 0u, 0u)); }

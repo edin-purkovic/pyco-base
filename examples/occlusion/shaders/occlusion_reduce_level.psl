@@ -1,0 +1,29 @@
+// One level of the pyramid from the level above it: each texel the farthest of the four under it. Read from the
+// pyramid, written to the scratch, copied into the pyramid's next level.
+uniform reduce
+{
+    uint size;   // the level being made, texels a side
+    uint source; // the level it is made from
+} @uniform(0);
+
+texture2d_t<float4> pyramid @texture(0);
+readwrite_storage_texture2d_t<float4> level_out @storage_texture(0);
+
+struct compute_input_t
+{
+    uint3 global_id @global_id;
+};
+
+void compute_main(compute_input_t input) @compute(8, 8, 1)
+{
+    if (input.global_id.x >= size || input.global_id.y >= size)
+    {
+        return;
+    }
+    uint2 base = input.global_id.xy * 2u;
+    float a = load(pyramid, base, source).x;
+    float b = load(pyramid, base + uint2(1u, 0u), source).x;
+    float c = load(pyramid, base + uint2(0u, 1u), source).x;
+    float d = load(pyramid, base + uint2(1u, 1u), source).x;
+    store(level_out, input.global_id.xy, float4(max(max(a, b), max(c, d)), 0.0, 0.0, 0.0));
+}

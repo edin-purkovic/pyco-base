@@ -1,0 +1,4 @@
+// expect: does not return a value on every path
+struct o_t { float4 position @position; };
+float pick(float x) { if (x > 0.0) return x; }
+o_t vertex_main() { o_t o; o.position = float4(pick(1.0), 0.0, 0.0, 1.0); return o; }

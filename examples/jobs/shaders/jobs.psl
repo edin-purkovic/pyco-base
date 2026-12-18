@@ -1,0 +1,36 @@
+// jobs - a textured quad placed by uniforms, no vertex buffer: six vertex ids make two
+// triangles. The example draws it twice: the blurred image and the streamed atlas.
+uniform quad
+{
+    float2 offset; // clip-space position of the quad's lower-left corner
+    float2 scale;  // clip-space size
+} @uniform(0);
+
+texture2d_t image @texture(0);
+sampler_t image_sampler @sampler(0);
+
+struct vertex_input_t
+{
+    uint vertex_id @vertex_id;
+};
+
+struct vertex_output_t
+{
+    float4 position @position;
+    float2 uv;
+};
+
+vertex_output_t vertex_main(vertex_input_t input)
+{
+    vertex_output_t output;
+    // x per vertex: 0 1 0 1 1 0 -> bits 26, y per vertex: 0 0 1 0 1 1 -> bits 52
+    float2 corner = float2(float((26u >> input.vertex_id) & 1u), float((52u >> input.vertex_id) & 1u));
+    output.position = float4(corner * scale + offset, 0.0, 1.0);
+    output.uv = float2(corner.x, 1.0 - corner.y); // row 0 of the image at the top
+    return output;
+}
+
+float4 fragment_main(vertex_output_t input) @target(0)
+{
+    return sample(image, image_sampler, input.uv);
+}

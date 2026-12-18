@@ -1,0 +1,48 @@
+# examples/schematic/assets/schematic.pdoc - schematic's look: an electronics schematic in
+# the theme's own colors, so it follows every preset. The ground the window's own, dotted on the grid; the parts
+# drawn as their symbols in the theme's ink, their labels beside them quieter; pins that draw nothing until a
+# connection would take them; the wires and the dots where a net parts in the theme's green; the selection in the
+# accent. Named styles and nothing else, loaded with ui::styles_load; every color a `token` of the `theme` record.
+
+style "diagram.ground"
+- fill: token, background
+- border: token, border
+
+style "diagram.ground.minor"
+- border: token, border, 0.6
+
+style "diagram.symbol"
+- text: token, text
+
+style "diagram.symbol hovered"
+- border: token, text_muted, 0.5
+- border_width: 1
+
+style "diagram.label"
+- text: token, text_muted
+
+# at rest a pin is its symbol's drawing: a width, and no paint
+style "diagram.pin"
+- border_width: 2
+
+style "diagram.pin hovered"
+- border: token, success
+- border_width: 2
+
+style "diagram.wire"
+- border: token, success
+- border_width: 1.5
+
+style "diagram.joint"
+- fill: token, success
+
+style "diagram.selection"
+- border: token, accent
+- border_width: 2
+
+style "diagram.overview"
+- fill: token, background_raised, 0.93
+- border: token, border
+
+style "diagram.separation"
+- border: token, accent

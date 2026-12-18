@@ -1,0 +1,31 @@
+// A single 2D quad placed and colored by uniforms.
+uniform quad
+{
+    float2 position; // clip space
+    float2 size;
+    float4 color;
+} @uniform(0);
+
+struct vertex_input_t
+{
+    uint vertex_id @vertex_id;
+};
+
+struct vertex_output_t
+{
+    float4 position @position;
+};
+
+vertex_output_t vertex_main(vertex_input_t input)
+{
+    uint corner = input.vertex_id < 3u ? input.vertex_id : (input.vertex_id == 3u ? 0u : input.vertex_id - 2u);
+    float2 offset = float2(corner == 1u || corner == 2u ? 1.0 : -1.0, corner >= 2u ? 1.0 : -1.0);
+    vertex_output_t output;
+    output.position = float4(position + offset * size, 0.0, 1.0);
+    return output;
+}
+
+float4 fragment_main(vertex_output_t input) @target(0)
+{
+    return color;
+}

@@ -1,0 +1,48 @@
+// Scene pass: a lit box per instance, every one read from the instances buffer through @record_index - the boxes by one
+// draw_indexed_indirect whose records the cull pass wrote (first_instance = the box's index, instance count 1 or 0),
+// the walls by plain draws.
+uniform scene
+{
+    float4x4 view_projection;
+    float3 light_direction;
+} @uniform(0);
+
+struct instance_t
+{
+    float4x4 model;
+    float4 color;
+    float4 center;      // xyz: the box's center in the world
+    float4 half_extent; // xyz: half its size along each axis
+};
+
+storage_buffer_t<instance_t> instances @storage_buffer(0);
+
+struct vertex_input_t
+{
+    float3 position @location(0);
+    float3 normal @location(1);
+    uint record @record_index;
+};
+
+struct vertex_output_t
+{
+    float4 position @position;
+    float3 normal;
+    float4 color;
+};
+
+vertex_output_t vertex_main(vertex_input_t input)
+{
+    instance_t instance = instances[input.record];
+    vertex_output_t output;
+    output.position = view_projection * (instance.model * float4(input.position, 1.0));
+    output.normal = (instance.model * float4(input.normal, 0.0)).xyz;
+    output.color = instance.color;
+    return output;
+}
+
+float4 fragment_main(vertex_output_t input) @target(0)
+{
+    float diffuse = saturate(dot(normalize(input.normal), normalize(light_direction)));
+    return float4(input.color.rgb * (0.3 + 0.7 * diffuse), 1.0);
+}
